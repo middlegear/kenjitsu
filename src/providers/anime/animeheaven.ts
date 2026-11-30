@@ -158,6 +158,7 @@ class AnimeHeaven extends AnimeParser {
           ? {
               episodeId: `${episodeId}-$tk$-${animeinfo.id}`,
               episodeNumber,
+              hasSub: true,
             }
           : null;
       })
