@@ -5,4 +5,6 @@ import { Anilist } from './meta/anilist.js';
 import { Kitsu } from './meta/kitsu.js';
 import { TheMovieDatabase } from './meta/tmdb.js';
 
-export { Anilist, TheMovieDatabase, Anizone, Anikoto, AnimeHeaven, Kitsu };
+import { AniWaves } from './anime/aniwaves.js';
+
+export { Anilist, TheMovieDatabase, Anizone, Anikoto, AnimeHeaven, Kitsu, AniWaves };

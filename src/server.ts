@@ -19,6 +19,7 @@ import { checkRedis, purgeCache } from './config/redis.js';
 import AnikotoRoutes from './routes/anime/anikoto.js';
 import AnimeHeavenRoutes from './routes/anime/animeheaven.js';
 import KitsuRoutes from './routes/meta/kitsu.js';
+import AniwavesRoutes from './routes/anime/aniwaves.js';
 
 events.defaultMaxListeners = 25;
 
@@ -91,7 +92,7 @@ async function FastifyApp() {
   await app.register(KitsuRoutes, { prefix: '/api/kitsu' });
 
   await app.register(AnikotoRoutes, { prefix: '/api/anikoto' });
-
+  await app.register(AniwavesRoutes, { prefix: '/api/aniwaves' });
   await app.register(AnizoneRoutes, { prefix: '/api/anizone' });
   await app.register(AnimeHeavenRoutes, { prefix: '/api/animeheaven' });
   await app.register(TheMovieDatabaseRoutes, { prefix: '/api/tmdb' });
