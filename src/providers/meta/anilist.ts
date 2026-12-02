@@ -34,6 +34,8 @@ import { findBestMatch } from '../../utils/libs.js';
 import { BaseClass } from '../models/base.js';
 import { Anikoto } from '../anime/anikoto.js';
 import { redisGetCache, redisSetCache } from '../../config/redis.js';
+import { AniWaves } from '../anime/aniwaves.js';
+import { Anipm } from '../main.js';
 
 /**
  * A class for interacting with the Anilist API to search for anime, fetch detailed information,
@@ -380,7 +382,147 @@ export class Anilist extends BaseClass {
       };
     }
   }
+  /**
+   * Maps an Anilist anime ID to the corresponding Aniwaves provider ID.
+   *
+   * @param anilistId - Anilist media ID (required)
+   * @returns Provider mapping result including Anilist metadata and provider-specific ID (if found)
+   */
 
+  async fetchAniWavesProviderId(anilistId: number): Promise<IMetaProviderIdResponse<IMetaAnime | null>> {
+    if (!anilistId) {
+      return {
+        error: 'Invalid or missing required parameter: anilistId!',
+        data: null,
+        provider: null,
+        status: 400,
+      };
+    }
+
+    try {
+      const anilist = await this.fetchInfo(anilistId, 'ANIME');
+
+      if (anilist.error || !anilist.data) {
+        return {
+          data: null,
+          provider: null,
+          error: anilist.error,
+          status: anilist.status,
+        };
+      }
+
+      const query = anilist.data.title.english || anilist.data.title.romaji;
+
+      const aniwavesSearchResults = await new AniWaves().search(query as string);
+
+      const match = findBestMatch(
+        anilist.data.title,
+        aniwavesSearchResults.data.map(item => ({
+          id: item.id,
+          name: item.name,
+          romaji: item.romaji,
+        })),
+      );
+
+      if (!match) {
+        return {
+          error: 'No matching entry found.',
+          data: null,
+          provider: null,
+          status: 404,
+        };
+      }
+
+      return {
+        data: anilist.data,
+        provider: {
+          id: match.id,
+          name: match.name,
+          romaji: match.romaji,
+          provider: 'aniwaves',
+          score: null,
+        },
+      };
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error.message : 'Unknown error occurred',
+        data: null,
+        provider: null,
+        status: 500,
+      };
+    }
+  }
+
+  /**
+   * Maps an Anilist anime ID to the corresponding Anipm provider ID.
+   *
+   * @param anilistId - Anilist media ID (required)
+   * @returns Provider mapping result including Anilist metadata and provider-specific ID (if found)
+   */
+
+  async fetchAnipmProviderId(anilistId: number): Promise<IMetaProviderIdResponse<IMetaAnime | null>> {
+    if (!anilistId) {
+      return {
+        error: 'Invalid or missing required parameter: anilistId!',
+        data: null,
+        provider: null,
+        status: 400,
+      };
+    }
+
+    try {
+      const anilist = await this.fetchInfo(anilistId, 'ANIME');
+
+      if (anilist.error || !anilist.data) {
+        return {
+          data: null,
+          provider: null,
+          error: anilist.error,
+          status: anilist.status,
+        };
+      }
+
+      const query = anilist.data.title.english || anilist.data.title.romaji;
+
+      const aniwavesSearchResults = await new Anipm().search(query as string);
+
+      const match = findBestMatch(
+        anilist.data.title,
+        aniwavesSearchResults.data.map(item => ({
+          id: item.id,
+          name: item.name,
+          romaji: item.romaji,
+        })),
+      );
+
+      if (!match) {
+        return {
+          error: 'No matching entry found.',
+          data: null,
+          provider: null,
+          status: 404,
+        };
+      }
+
+      return {
+        data: anilist.data,
+        provider: {
+          id: match.id,
+          name: match.name,
+          romaji: match.romaji,
+          provider: 'anipm',
+          score: null,
+        },
+      };
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error.message : 'Unknown error occurred',
+        data: null,
+        provider: null,
+        status: 500,
+      };
+    }
+  }
   /**
    * Searches for anime or manga using a query string.
    *

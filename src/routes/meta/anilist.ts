@@ -330,7 +330,7 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
     '/anime/:id/mappings',
     async (request: FastifyRequest<{ Querystring: FastifyQuery; Params: FastifyParams }>, reply: FastifyReply) => {
       const id = Number(request.params.id);
-      const provider = request.query.provider as 'anikoto' | 'anizone' | 'animeheaven' | 'kitsu';
+      const provider = request.query.provider as 'anikoto' | 'anizone' | 'animeheaven' | 'kitsu' | 'aniwaves' | 'anipm';
 
       if (isNaN(id) || !id) {
         return reply.status(400).send({ error: "Missing or invalid 'id' parameter" });
@@ -348,7 +348,12 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
           case 'anikoto':
             result = await anilist.fetchAnikotoProviderId(id);
             break;
-
+          case 'aniwaves':
+            result = await anilist.fetchAniWavesProviderId(id);
+            break;
+          case 'anipm':
+            result = await anilist.fetchAnipmProviderId(id);
+            break;
           case 'animeheaven':
             result = await anilist.fetchAnimeHeavenProviderId(id);
             break;

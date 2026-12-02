@@ -47,7 +47,7 @@ abstract class AnimeParser extends BaseClass {
    * @returns Anime details with or without  provider episodes
    */
   abstract fetchAnimeInfo(
-    id: string,
+    id: any,
   ): Promise<IResponse<IBaseAnimeInfo | null>> | Promise<IAnimeInfoResponse<IBaseMediaInfo | null>>;
 
   /**
@@ -57,6 +57,6 @@ abstract class AnimeParser extends BaseClass {
    * @param args additional params such as servers, version (audio language )
    * @returns Streaming source data with headers
    */
-  abstract fetchSources(episodeId: string, ...args: any[]): Promise<ISourceBaseResponse<IVideoSource | null>>;
+  abstract fetchSources(episodeId: any, ...args: any[]): Promise<ISourceBaseResponse<IVideoSource | null>>;
 }
 export { AnimeParser };

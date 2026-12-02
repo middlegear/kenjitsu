@@ -14,7 +14,7 @@ import type {
 } from '../../types/anime.js';
 import { BaseClass } from '../models/base.js';
 
-type AniWavesServers = 'vidplay' | 'byms';
+type AniWavesServers = 'vidplay' | 'byms'; // byms has tokenized video(filemoon stuff will have to extract directly on client device)
 
 export class AniWaves extends BaseClass {
   private readonly baseUrl: string;

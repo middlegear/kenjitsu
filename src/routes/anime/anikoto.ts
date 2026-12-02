@@ -400,13 +400,10 @@ export default async function AnikotoRoutes(fastify: FastifyInstance) {
             error: 'External provider returned an invalid response(null)',
           });
         }
-        if (
-          result.data !== null &&
-          Array.isArray(result.providerEpisodes) &&
-          result.providerEpisodes.length > 0 &&
-          result.data.status.toLowerCase() === 'finished airing'
-        ) {
-          await redisSetCache(cacheKey, result, 6);
+
+        if (result.data !== null && Array.isArray(result.providerEpisodes) && result.providerEpisodes.length > 0) {
+          const duration = result.data.status.toLowerCase() === 'finished airing' ? 336 : 6;
+          await redisSetCache(cacheKey, result, duration);
         }
         return reply.status(200).send(result);
       } catch (error) {

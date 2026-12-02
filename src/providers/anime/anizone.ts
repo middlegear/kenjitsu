@@ -430,7 +430,6 @@ export class Anizone extends AnimeParser {
       subtitles: [],
       sources: [],
       tracks: [],
-      posterImage: null,
     };
 
     const playerAttr = $('div[x-data^="vidstackPlayer("]').attr('x-data') || '';
@@ -493,7 +492,7 @@ export class Anizone extends AnimeParser {
       });
     }
 
-    extractedData.posterImage = data.snapshot || null;
+    // extractedData.posterImage = data.snapshot || null;
 
     return { extractedData };
   }

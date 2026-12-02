@@ -53,8 +53,7 @@ export interface IVideoSource {
   subtitles?: ISubtitles[];
   tracks?: ITracks[];
   sources: ISource[];
-  download?: string | null;
-  posterImage?: string | null;
+  note?: string;
 }
 export interface ISource {
   url: string | null;
@@ -107,7 +106,6 @@ export interface FastifyQuery {
   country?: string;
   genre?: string;
   quality?: string;
-  hls?: string;
   timezone?: string;
 }
 
@@ -115,4 +113,4 @@ export const IAMetaFormatArr = ['TV', 'MOVIE', 'SPECIAL', 'OVA', 'ONA', 'MUSIC',
 
 export const IAnimeCategoryArr = ['TV', 'MOVIE', 'SPECIALS', 'OVA', 'ONA'] as const;
 
-export const allowedAnimeProviders = ['anikoto', 'anizone', 'animeheaven', 'kitsu'];
+export const allowedAnimeProviders = ['anikoto', 'anizone', 'animeheaven', 'kitsu', 'aniwaves', 'anipm'];
