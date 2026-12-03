@@ -85,10 +85,6 @@ class AnimeHeaven extends AnimeParser {
           Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           Referer: `https://animeheaven.me/anime.php?${referer}`,
           Cookie: `key=${key}`,
-          // new stuff to force fresh data
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          Pragma: 'no-cache',
-          Expires: '0',
         },
       });
       if (!response.ok) {

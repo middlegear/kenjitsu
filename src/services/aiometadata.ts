@@ -17,8 +17,7 @@ interface AIOMetaAnimeMap {
 
 type MediaType = 'movie' | 'series';
 
-const AIOHashId = process.env.AIOCONFIGHASH || null;
-const MISSING_HASH_ERROR = 'Missing required env AIOCONFIGHASH! visit https://aiometadata.elfhosted.com';
+const AIOHashId = 'c7726feb-cfb9-46fb-acd0-75dd02d89ed6';
 
 const isImdbId = (value: unknown): value is string => typeof value === 'string' && /^tt\d+$/.test(value);
 
@@ -40,9 +39,6 @@ class AIOMetadata extends BaseClass {
    * e.g. 'anilist:21', 'kitsu:1234', 'mal:5114'.
    */
   async fetchMappingsByProviderId(providerId: string): Promise<IResponse<AIOMetaAnimeMap | null>> {
-    if (!AIOHashId) {
-      return { data: null, error: MISSING_HASH_ERROR, status: 500 };
-    }
     if (!providerId) {
       return { data: null, error: 'Missing required params: providerId', status: 400 };
     }
@@ -93,9 +89,6 @@ class AIOMetadata extends BaseClass {
    * is tagged with the requested `type`.
    */
   async search(query: string, type: MediaType): Promise<IResponse<ICineMetaSearch[] | []>> {
-    if (!AIOHashId) {
-      return { data: [], error: MISSING_HASH_ERROR, status: 500 };
-    }
     if (!query?.trim()) {
       return { data: [], error: 'Missing required params: query string', status: 400 };
     }
@@ -163,9 +156,6 @@ class AIOMetadata extends BaseClass {
   }
 
   async fetchEpisodes(id: string, format: string): Promise<IResponse<ICinemetaEpisode[] | []>> {
-    if (!AIOHashId) {
-      return { data: [], error: MISSING_HASH_ERROR, status: 500 };
-    }
     if (!isImdbId(id)) {
       return { data: [], error: 'Invalid id: expected an IMDb id (tt...)', status: 400 };
     }

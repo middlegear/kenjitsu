@@ -121,19 +121,13 @@ export default async function AniwavesRoutes(fastify: FastifyInstance) {
           error: `Missing required path paramater: 'episodeId'`,
         });
       }
-      const cacheKey = `aniwaves-servers-${episodeId}`;
-      const cachedData = await redisGetCache(cacheKey);
-      if (cachedData) {
-        return reply.status(200).send(cachedData);
-      }
+
       try {
         const result = await aniwaves.fetchServers(episodeId);
         if (result.error) {
           return reply.status(result.status as number).send({ error: result.error });
         }
-        if (result.data !== null) {
-          await redisSetCache(cacheKey, result, 4);
-        }
+
         return reply.status(200).send(result);
       } catch (error) {
         return reply.status(500).send(error);

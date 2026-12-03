@@ -1,15 +1,16 @@
 import type { ClientOptions } from '../../config/client.js';
 import * as cheerio from 'cheerio';
 import type { IBaseAnimeInfo, IAnimeInfoResponse, IBaseAnime } from '../../types/anime.js';
-import type { IResponse, IBaseMediaInfo, ISourceBaseResponse, IVideoSource } from '../../types/base.js';
+import type { IResponse, IBaseMediaInfo, ISourceBaseResponse, IVideoSource, IServers } from '../../types/base.js';
 import { AnimeParser } from '../models/animeparser.js';
+import { redisGetCache, redisSetCache } from '../../config/redis.js';
+import { Krussdomi } from '../extractors/krussdomi.js';
 
 export class KickAssAnime extends AnimeParser {
-  fetchSources(episodeId: any, ...args: any[]): Promise<ISourceBaseResponse<IVideoSource | null>> {
-    throw new Error('Method not implemented.');
-  }
+  private Krussdomi: Krussdomi;
   constructor(baseUrl: string = 'https://kaa.lt', options: ClientOptions = {}) {
     super(baseUrl, options);
+    this.Krussdomi = new Krussdomi(options);
   }
 
   async search(query: string): Promise<IResponse<IBaseAnime[] | []>> {
@@ -250,5 +251,124 @@ export class KickAssAnime extends AnimeParser {
         status: 500,
       };
     }
+  }
+
+  async fetchServers(episodeId: string): Promise<IResponse<IServers[] | []>> {
+    if (!episodeId) {
+      return {
+        data: [],
+        error: 'Missing required param: episodeId',
+        status: 400,
+      };
+    }
+    const cacheKey = `kickassanime-servers-${episodeId}`;
+    const cached = await redisGetCache<IResponse<IServers[] | []>>(cacheKey);
+    if (cached) return cached;
+
+    try {
+      const id = episodeId.replaceAll('$', '/');
+      const response = await this.client.fetch(`${this.baseUrl}/api/show/${id}`, { method: 'GET' });
+      if (!response.ok) {
+        return {
+          data: [],
+          error: response.statusText,
+          status: response.status,
+        };
+      }
+
+      const result = await response.json();
+      const serverItems: IServers[] = result.servers.map((item: any) => ({
+        serverId: item.src,
+        serverName: item.name ? item.name.toLowerCase() : null,
+      }));
+
+      const finalResult = { data: serverItems };
+      if (Array.isArray(serverItems) && serverItems.length > 0) {
+        await redisSetCache<IResponse<IServers[] | []>>(cacheKey, finalResult, 6);
+      }
+
+      return finalResult;
+    } catch (error) {
+      return {
+        data: [],
+        error: error instanceof Error ? error.message : 'Unknown err',
+        status: 500,
+      };
+    }
+  }
+
+  async fetchSources(
+    episodeId: string,
+    server: 'vidstreaming' | 'catstream' = 'vidstreaming',
+  ): Promise<ISourceBaseResponse<IVideoSource | null>> {
+    if (!episodeId) {
+      return {
+        headers: { Referer: null },
+        data: null,
+        error: 'Missing required params: valid episodeId!',
+        status: 400,
+      };
+    }
+    if (episodeId.startsWith('https')) {
+      const serverUrl = new URL(episodeId);
+
+      switch (server) {
+        case 'vidstreaming':
+        case 'catstream':
+          return {
+            headers: { Referer: `${serverUrl.origin}/` },
+            data: (await this.Krussdomi.extract(serverUrl, `${this.baseUrl}/`)).data,
+          };
+
+        default:
+          return {
+            headers: { Referer: null },
+            data: null,
+            error: 'N/A',
+            status: 400,
+          };
+      }
+    }
+    try {
+      const serverInfo = await this.fetchServers(episodeId);
+      if (serverInfo.error || !serverInfo.data) {
+        return {
+          error: serverInfo.error,
+          headers: { Referer: null },
+          data: null,
+          status: serverInfo.status,
+        };
+      }
+      const serverId = this.findServerId(serverInfo.data, server);
+      return await this.fetchSources(serverId, server);
+    } catch (error) {
+      return {
+        headers: { Referer: null },
+        data: null,
+        error: error instanceof Error ? error.message : 'Unknown Error',
+        status: 500,
+      };
+    }
+  }
+
+  /**
+   * Finds the server ID for a specific server name from the available servers list.
+   *
+   * @private
+   * @param servers - Array of available server objects
+   * @param server - The target server name to find
+   * @returns The server ID for the specified server
+   */
+
+  private findServerId(servers: IServers[], server: 'vidstreaming' | 'catstream'): string {
+    const usable = servers.filter(s => s.serverId);
+
+    const match = usable.find(s => (s.serverName || '').toLowerCase() === server.toLowerCase()) ?? usable[0];
+
+    if (!match) {
+      throw new Error('No servers available for this episode.');
+    }
+
+    return match.serverId as string;
   }
 }

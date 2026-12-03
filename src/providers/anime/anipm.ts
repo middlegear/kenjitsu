@@ -1,13 +1,6 @@
 import type { ClientOptions } from '../../config/client.js';
-import type { IBaseAnimePaginated, IBaseAnime, IBaseAnimeInfo, IAnimeInfoResponse } from '../../types/anime.js';
-import type {
-  IResponse,
-  IBase,
-  IBaseMediaInfo,
-  ISourceBaseResponse,
-  IVideoSource,
-  IBaseEpisodes,
-} from '../../types/base.js';
+import type { IBaseAnime, IAnimeInfoResponse } from '../../types/anime.js';
+import type { IResponse, IBaseMediaInfo, IVideoSource, IBaseEpisodes } from '../../types/base.js';
 import { AnimeParser } from '../models/animeparser.js';
 
 export class Anipm extends AnimeParser {
@@ -15,6 +8,13 @@ export class Anipm extends AnimeParser {
     super(baseUrl, options);
   }
   async search(query: string): Promise<IResponse<IBaseAnime[] | []>> {
+    if (!query) {
+      return {
+        data: [],
+        error: 'Missing required params : query!',
+        status: 400,
+      };
+    }
     try {
       const response = await this.client.fetch(`${this.baseUrl}/api/anime/search?q=${query}`, {
         method: 'GET',
@@ -55,6 +55,14 @@ export class Anipm extends AnimeParser {
     }
   }
   async fetchAnimeInfo(id: number): Promise<IAnimeInfoResponse<IBaseMediaInfo | null>> {
+    if (!id) {
+      return {
+        data: null,
+        providerEpisodes: [],
+        error: 'Missing required params : id!',
+        status: 400,
+      };
+    }
     try {
       const response = await this.client.fetch(`${this.baseUrl}/api/anime/series/${id}?routes=e4`, {
         method: 'GET',
@@ -114,6 +122,13 @@ export class Anipm extends AnimeParser {
   }
 
   async fetchEpisodes(id: number): Promise<IResponse<IBaseEpisodes[] | []>> {
+    if (!id) {
+      return {
+        data: [],
+        error: 'Missing required params : id!',
+        status: 400,
+      };
+    }
     try {
       const response = await this.client.fetch(`${this.baseUrl}/api/anime/series/${id}?routes=e4`, {
         method: 'GET',

@@ -2,24 +2,6 @@
 
 A lightweight Node.js API built with **Fastify** for delivering detailed metadata and sources for anime.
 
-## Getting Started
-
-### Docker
-
-```bash
-docker pull ghcr.io/middlegear/kenjitsu:latest
-```
-
-## Deployment
-
-* **Vercel:** Fork the [repository](https://github.com/middlegear/kenjitsu) and deploy it on [Vercel](https://vercel.com).
-* **Docker:** Use the prebuilt image `ghcr.io/middlegear/kenjitsu:latest`.
-
-## Documentation
-
-Complete API reference including endpoints, request parameters, and response schemas:
-
-**[kenjitsu-docs.vercel.app](https://kenjitsu-docs.vercel.app)**
 
 ## Disclaimer
 

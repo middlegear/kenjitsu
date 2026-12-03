@@ -13,6 +13,7 @@ import type {
   ISubOrDub,
 } from '../../types/anime.js';
 import { BaseClass } from '../models/base.js';
+import { redisGetCache, redisSetCache } from '../../config/redis.js';
 
 type AniWavesServers = 'vidplay' | 'byms'; // byms has tokenized video(filemoon stuff will have to extract directly on client device)
 
@@ -163,6 +164,10 @@ export class AniWaves extends BaseClass {
         status: 400,
       };
     }
+    const cacheKey = `aniwaves-servers-${episodeId}`;
+    const cached = await redisGetCache<IResponse<IAnimeServerInfo | null>>(cacheKey);
+    if (cached) return cached;
+
     try {
       const [slug, right] = episodeId.split('$-$');
 
@@ -187,9 +192,14 @@ export class AniWaves extends BaseClass {
       const result = await response.json();
 
       const servers = this.parseServers(cheerio.load(result.result));
-      return {
-        data: servers,
-      };
+      const finalResult = { data: servers };
+
+      const hasServers = servers != null && (servers.sub.length > 0 || servers.dub.length > 0 || servers.raw.length > 0);
+      if (hasServers) {
+        await redisSetCache<IResponse<IAnimeServerInfo | null>>(cacheKey, finalResult, 6);
+      }
+
+      return finalResult;
     } catch (error) {
       return {
         data: null,
