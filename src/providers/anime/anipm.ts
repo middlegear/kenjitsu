@@ -11,7 +11,7 @@ import type {
 import { AnimeParser } from '../models/animeparser.js';
 
 export class Anipm extends AnimeParser {
-  constructor(baseUrl: string = 'https://anipm.pk', options: ClientOptions = {}) {
+  constructor(baseUrl: string = 'https://anipm.pk', options: ClientOptions = { browser: 'firefox158' }) {
     super(baseUrl, options);
   }
   async search(query: string): Promise<IResponse<IBaseAnime[] | []>> {

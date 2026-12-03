@@ -14,7 +14,7 @@ import type { IAnimeInfoResponse } from '../../types/anime.js';
 import { AnimeParser } from '../models/animeparser.js';
 
 class AnimeHeaven extends AnimeParser {
-  constructor(baseUrl: string = 'https://animeheaven.me', options: ClientOptions = {}) {
+  constructor(baseUrl: string = 'https://animeheaven.me', options: ClientOptions = { browser: 'chrome151' }) {
     super(baseUrl, options);
     this.baseUrl = baseUrl;
   }

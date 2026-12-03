@@ -19,7 +19,7 @@ type AniWavesServers = 'vidplay' | 'byms'; // byms has tokenized video(filemoon 
 export class AniWaves extends BaseClass {
   private readonly baseUrl: string;
   private readonly EchoVideo: EchoVideo;
-  constructor(baseUrl: string = 'https://aniwaves.tv', options: ClientOptions = { browser: 'chrome151' }) {
+  constructor(baseUrl: string = 'https://aniwaves.tv', options: ClientOptions = { browser: 'firefox158' }) {
     super(options);
     this.baseUrl = baseUrl;
     this.EchoVideo = new EchoVideo(options);
@@ -59,7 +59,6 @@ export class AniWaves extends BaseClass {
    * Fetches detailed information about a specific anime including episodes.
    * @param {string} id - The unique identifier for the anime (required).
    * @returns  A promise that resolves to an object containing anime details,, or an error message.
-  //  * provider episodes, related seasons, characters, recommendations
    */
   async fetchAnimeInfo(id: string): Promise<IAnimeInfoResponse<IBaseAnimeInfo | null>> {
     if (!id) {

@@ -27,7 +27,7 @@ import { MegaPlay } from '../extractors/megaplay.js';
  */
 export class Anikoto extends AnimeParser {
   private MegaPlay: MegaPlay;
-  constructor(baseUrl = 'https://anikototv.to', options: ClientOptions = {}) {
+  constructor(baseUrl = 'https://anikototv.to', options: ClientOptions = { browser: 'chrome151' }) {
     super(baseUrl, options);
     this.baseUrl = baseUrl;
     this.MegaPlay = new MegaPlay(options);
