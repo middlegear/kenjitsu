@@ -8,7 +8,7 @@ import type {
   ISourceBaseResponse,
   IVideoSource,
 } from '../../types/base.js';
-import type { IAnimeInfoResponse, IBaseAnimeResponse } from '../../types/anime.js';
+import type { IAnimeInfoResponse } from '../../types/anime.js';
 import { AnimeParser } from '../models/animeparser.js';
 import type { ClientConfig } from '../models/base.js';
 
