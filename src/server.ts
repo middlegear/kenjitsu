@@ -116,15 +116,11 @@ async function FastifyApp() {
   }
 }
 
-FastifyApp();
-
-let isReady = false;
+const appPromise = FastifyApp();
 
 export default async function handler(request: FastifyRequest, reply: FastifyReply) {
-  if (!isReady) {
-    await app.ready();
-    isReady = true;
-  }
+  await appPromise;
+  await app.ready();
   app.server.emit('request', request, reply);
 }
 
