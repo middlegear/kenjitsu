@@ -238,7 +238,7 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get(
-    'anime/:date/airingschedule',
+    '/anime/:date/airingschedule',
 
     async (request: FastifyRequest<{ Querystring: FastifyQuery; Params: FastifyParams }>, reply: FastifyReply) => {
       const page = Number(request.query.page) || 1;
