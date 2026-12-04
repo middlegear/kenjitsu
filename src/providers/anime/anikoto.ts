@@ -18,6 +18,7 @@ import {
 
 import { AnimeParser } from '../models/animeparser.js';
 import { MegaPlay } from '../extractors/megaplay.js';
+import { redisGetCache, redisSetCache } from '../../config/redis.js';
 
 /**
  * Anikoto (anikototv.to) anime scraper.
@@ -434,6 +435,10 @@ export class Anikoto extends AnimeParser {
         status: 400,
       };
     }
+    const cacheKey = `anikoto-servers-${episodeId}`;
+    const cached = await redisGetCache<IResponse<IAnimeServerInfo | null>>(cacheKey);
+    if (cached) return cached;
+
     try {
       const response = await this.client.fetch(`${this.baseUrl}/ajax/server/list?servers=${episodeId}`, {
         method: 'GET',
@@ -451,9 +456,16 @@ export class Anikoto extends AnimeParser {
       }
       const result = await response.json();
       const servers = this.parseServers(cheerio.load(result.result));
-      return {
-        data: servers,
-      };
+
+      const finalResult = { data: servers };
+
+      const hasServers = servers != null && (servers.sub.length > 0 || servers.dub.length > 0 || servers.raw.length > 0);
+
+      if (hasServers) {
+        await redisSetCache<IResponse<IAnimeServerInfo | null>>(cacheKey, finalResult, 6);
+      }
+
+      return finalResult;
     } catch (error) {
       return {
         data: null,
@@ -499,7 +511,7 @@ export class Anikoto extends AnimeParser {
           return {
             headers: { Referer: null },
             data: null,
-            error: 'Unsupported, might add more options soon',
+            error: 'Unsupported',
             status: 400,
           };
       }
@@ -522,6 +534,15 @@ export class Anikoto extends AnimeParser {
           'X-Requested-With': 'XMLHttpRequest',
         },
       });
+
+      if (!response.ok) {
+        return {
+          headers: { Referer: null },
+          data: null,
+          error: response.statusText,
+          status: response.status,
+        };
+      }
       const result = await response.json();
       return await this.fetchSources(result.result.url, version, server);
     } catch (error) {

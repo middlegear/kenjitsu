@@ -20,6 +20,7 @@ import AnimeHeavenRoutes from './routes/anime/animeheaven.js';
 import KitsuRoutes from './routes/meta/kitsu.js';
 import AniwavesRoutes from './routes/anime/aniwaves.js';
 import AnipmRoutes from './routes/anime/anipm.js';
+import KAARoutes from './routes/anime/kickassanime.js';
 
 events.defaultMaxListeners = 25;
 
@@ -94,6 +95,7 @@ async function FastifyApp() {
   await app.register(AnikotoRoutes, { prefix: '/api/anikoto' });
   await app.register(AniwavesRoutes, { prefix: '/api/aniwaves' });
   await app.register(AnipmRoutes, { prefix: '/api/anipm' });
+  await app.register(KAARoutes, { prefix: '/api/kaa' });
   await app.register(AnizoneRoutes, { prefix: '/api/anizone' });
   await app.register(AnimeHeavenRoutes, { prefix: '/api/animeheaven' });
   await app.register(TheMovieDatabaseRoutes, { prefix: '/api/tmdb' });

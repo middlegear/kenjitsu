@@ -68,6 +68,7 @@
     "fuzzball": "^2.2.6",
     "impit": "^0.14.8",
     "ioredis": "^5.11.1",
+    "lru-cache": "^11.5.4",
     "p-queue": "^9.3.5",
     "pg": "^8.23.1",
     "tough-cookie": "^6.0.2"
