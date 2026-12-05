@@ -337,8 +337,8 @@ export class Client {
     this.impit = new Impit(this.impitConfig);
     this.useInbuiltProxy = !!useInbuiltProxy && !this.impitConfig.proxyUrl;
     this.maxProxyAttempts = maxProxyAttempts ?? 25;
-    this.proxyRaceSize = Math.max(1, proxyRaceSize ?? 5);
-    this.proxyRequestTimeoutMs = proxyRequestTimeoutMs ?? 20_000;
+    this.proxyRaceSize = Math.max(1, proxyRaceSize ?? 15);
+    this.proxyRequestTimeoutMs = proxyRequestTimeoutMs ?? 4_000;
 
     if (rateLimit) {
       this.queue = new PQueue({
