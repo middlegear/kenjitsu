@@ -19,7 +19,10 @@ import type { ClientConfig } from '../models/base.js';
  * @extends AnimeParser
  */
 export class Anizone extends AnimeParser {
-  constructor(baseUrl: string = 'https://anizone.to', options: ClientConfig = { browser: 'firefox158' }) {
+  constructor(
+    baseUrl: string = 'https://anizone.to',
+    options: ClientConfig = { browser: 'firefox158', useInbuiltProxy: true },
+  ) {
     super(baseUrl, options);
     this.baseUrl = baseUrl;
   }

@@ -326,6 +326,8 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
       }
     },
   );
+
+  ///aniwaves works with search suggestions, anizone needs to clearly display the correct http status on search
   fastify.get(
     '/anime/:id/mappings',
     async (request: FastifyRequest<{ Querystring: FastifyQuery; Params: FastifyParams }>, reply: FastifyReply) => {
