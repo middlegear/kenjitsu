@@ -16,7 +16,7 @@ import { redisGetCache, redisSetCache } from '../../config/redis.js';
  * episode information, and streaming source integration with external providers.
  */
 export class TheMovieDatabase extends BaseClass {
-  private readonly apiKey: string = process.env.TMDB_API_KEY ?? 'ea021b3b0775c8531592713ab727f254';
+  private readonly apiKey: string = process.env.TMDB_API_KEY?.trim() || 'ea021b3b0775c8531592713ab727f254';
 
   /** Base URL for the TMDb API */
   private readonly baseUrl: string = 'https://api.themoviedb.org/3';
@@ -24,13 +24,12 @@ export class TheMovieDatabase extends BaseClass {
   /**
    * Creates an instance of the TMDb API client.
    */
-  constructor(
-    options: ClientConfig = {
+  constructor(options: ClientConfig = {}) {
+    super({
       browser: 'okhttp4',
       http3: false,
-    },
-  ) {
-    super(options);
+      ...options,
+    });
   }
 
   /**

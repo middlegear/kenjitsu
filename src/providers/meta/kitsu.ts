@@ -12,11 +12,14 @@ import { BaseClass } from '../models/base.js';
  * traverse franchise timelines (prequels / sequels).
  *
  */
-class Kitsu extends BaseClass {
+export class Kitsu extends BaseClass {
   private readonly baseUrl: string;
 
-  constructor(baseUrl: string = 'https://kitsu.io/api/edge', options: ClientOptions = { browser: 'okhttp4' }) {
-    super(options);
+  constructor(baseUrl: string = 'https://kitsu.io/api/edge', options: ClientOptions = {}) {
+    super({
+      browser: 'okhttp4',
+      ...options,
+    });
     this.baseUrl = baseUrl;
   }
 
@@ -916,4 +919,3 @@ class Kitsu extends BaseClass {
     };
   }
 }
-export { Kitsu };

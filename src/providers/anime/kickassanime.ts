@@ -8,9 +8,15 @@ import { Krussdomi } from '../extractors/krussdomi.js';
 
 export class KickAssAnime extends AnimeParser {
   private Krussdomi: Krussdomi;
+
   constructor(baseUrl: string = 'https://kaa.lt', options: ClientOptions = {}) {
-    super(baseUrl, options);
-    this.Krussdomi = new Krussdomi(options);
+    const config: ClientOptions = {
+      browser: 'firefox158',
+      ...options,
+    };
+
+    super(baseUrl, config);
+    this.Krussdomi = new Krussdomi(config);
   }
 
   async search(query: string): Promise<IResponse<IBaseAnime[] | []>> {

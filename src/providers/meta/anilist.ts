@@ -31,7 +31,7 @@ import { Anizone } from '../anime/anizone.js';
 import { AnimeHeaven } from '../anime/animeheaven.js';
 
 import { findBestMatch } from '../../utils/libs.js';
-import { BaseClass } from '../models/base.js';
+import { BaseClass, type ClientConfig } from '../models/base.js';
 import { Anikoto } from '../anime/anikoto.js';
 import { redisGetCache, redisSetCache } from '../../config/redis.js';
 import { AniWaves } from '../anime/aniwaves.js';
@@ -47,16 +47,13 @@ import { Anipm } from '../main.js';
 export class Anilist extends BaseClass {
   private readonly baseUrl: string = 'https://graphql.anilist.co';
 
-  constructor(
-    options: ClientOptions = {
-      rateLimit: {
-        intervalMs: 60000,
-        requestsPerInterval: 29,
-      },
-    },
-  ) {
-    super(options);
+  constructor(options: ClientConfig = {}) {
+    super({
+      rateLimit: { intervalMs: 60000, requestsPerInterval: 29 },
+      ...options,
+    });
   }
+
   /**
    * Maps an Anilist anime ID to the corresponding Kitsu provider ID.
    *

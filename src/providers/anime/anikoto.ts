@@ -28,10 +28,16 @@ import { redisGetCache, redisSetCache } from '../../config/redis.js';
  */
 export class Anikoto extends AnimeParser {
   private MegaPlay: MegaPlay;
-  constructor(baseUrl = 'https://anikototv.to', options: ClientOptions = { browser: 'chrome151' }) {
-    super(baseUrl, options);
+
+  constructor(baseUrl = 'https://anikototv.to', options: ClientOptions = {}) {
+    const config: ClientOptions = {
+      browser: 'firefox158',
+      ...options,
+    };
+
+    super(baseUrl, config);
     this.baseUrl = baseUrl;
-    this.MegaPlay = new MegaPlay(options);
+    this.MegaPlay = new MegaPlay(config);
   }
 
   /**

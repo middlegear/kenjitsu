@@ -12,18 +12,23 @@ import type {
   IAnimeServerInfo,
   ISubOrDub,
 } from '../../types/anime.js';
-import { BaseClass } from '../models/base.js';
+
 import { redisGetCache, redisSetCache } from '../../config/redis.js';
+import { AnimeParser } from '../models/animeparser.js';
 
 type AniWavesServers = 'vidplay' | 'byms'; // byms has tokenized video(filemoon stuff will have to extract directly on client device)
 
-export class AniWaves extends BaseClass {
-  private readonly baseUrl: string;
+export class AniWaves extends AnimeParser {
   private readonly EchoVideo: EchoVideo;
-  constructor(baseUrl: string = 'https://aniwaves.tv', options: ClientOptions = { browser: 'firefox158' }) {
-    super(options);
-    this.baseUrl = baseUrl;
-    this.EchoVideo = new EchoVideo(options);
+
+  constructor(baseUrl: string = 'https://aniwaves.tv', options: ClientOptions = {}) {
+    const config: ClientOptions = {
+      browser: 'firefox158',
+      ...options,
+    };
+
+    super(baseUrl, config);
+    this.EchoVideo = new EchoVideo(config);
   }
 
   /**

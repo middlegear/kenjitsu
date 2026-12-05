@@ -4,9 +4,13 @@ import type { IResponse, IBaseMediaInfo, IVideoSource, IBaseEpisodes } from '../
 import { AnimeParser } from '../models/animeparser.js';
 
 export class Anipm extends AnimeParser {
-  constructor(baseUrl: string = 'https://anipm.pk', options: ClientOptions = { browser: 'firefox158' }) {
-    super(baseUrl, options);
+  constructor(baseUrl: string = 'https://anipm.pk', options: ClientOptions = {}) {
+    super(baseUrl, {
+      browser: 'firefox158',
+      ...options,
+    });
   }
+
   async search(query: string): Promise<IResponse<IBaseAnime[] | []>> {
     if (!query) {
       return {

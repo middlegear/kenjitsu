@@ -89,9 +89,7 @@ export abstract class BaseClass {
 
   constructor(options: ClientConfig = {}) {
     const config: ClientOptions = {
-      browser: 'chrome142',
       timeout: 15000,
-      ignoreTlsErrors: true,
       ...options,
     };
 

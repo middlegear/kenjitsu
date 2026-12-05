@@ -13,9 +13,12 @@ import type {
 import type { IAnimeInfoResponse } from '../../types/anime.js';
 import { AnimeParser } from '../models/animeparser.js';
 
-class AnimeHeaven extends AnimeParser {
-  constructor(baseUrl: string = 'https://animeheaven.me', options: ClientOptions = { browser: 'chrome151' }) {
-    super(baseUrl, options);
+export class AnimeHeaven extends AnimeParser {
+  constructor(baseUrl: string = 'https://animeheaven.me', options: ClientOptions = {}) {
+    super(baseUrl, {
+      browser: 'chrome151',
+      ...options,
+    });
     this.baseUrl = baseUrl;
   }
 
@@ -182,4 +185,3 @@ class AnimeHeaven extends AnimeParser {
     return { data: results };
   }
 }
-export { AnimeHeaven };
