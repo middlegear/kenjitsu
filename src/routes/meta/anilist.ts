@@ -327,12 +327,12 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
     },
   );
 
-  ///aniwaves works with search suggestions, anizone needs to clearly display the correct http status on search
   fastify.get(
     '/anime/:id/mappings',
     async (request: FastifyRequest<{ Querystring: FastifyQuery; Params: FastifyParams }>, reply: FastifyReply) => {
       const id = Number(request.params.id);
-      const provider = request.query.provider as 'anikoto' | 'anizone' | 'animeheaven' | 'kitsu' | 'aniwaves' | 'anipm';
+      const provider = request.query.provider as
+        'anikoto' | 'anizone' | 'animeheaven' | 'kitsu' | 'aniwaves' | 'anipm' | 'kickassanime';
 
       if (isNaN(id) || !id) {
         return reply.status(400).send({ error: "Missing or invalid 'id' parameter" });
@@ -357,6 +357,9 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
             result = await anilist.fetchAnipmProviderId(id);
             break;
           case 'animeheaven':
+            result = await anilist.fetchAnimeHeavenProviderId(id);
+            break;
+          case 'kickassanime':
             result = await anilist.fetchAnimeHeavenProviderId(id);
             break;
           case 'kitsu':

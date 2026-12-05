@@ -113,4 +113,4 @@ export const IAMetaFormatArr = ['TV', 'MOVIE', 'SPECIAL', 'OVA', 'ONA', 'MUSIC',
 
 export const IAnimeCategoryArr = ['TV', 'MOVIE', 'SPECIALS', 'OVA', 'ONA'] as const;
 
-export const allowedAnimeProviders = ['anikoto', 'anizone', 'animeheaven', 'kitsu', 'aniwaves', 'anipm'];
+export const allowedAnimeProviders = ['anikoto', 'anizone', 'animeheaven', 'kitsu', 'aniwaves', 'anipm', 'kickassanime'];
