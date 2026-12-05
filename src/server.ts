@@ -21,6 +21,7 @@ import KitsuRoutes from './routes/meta/kitsu.js';
 import AniwavesRoutes from './routes/anime/aniwaves.js';
 import AnipmRoutes from './routes/anime/anipm.js';
 import KAARoutes from './routes/anime/kickassanime.js';
+import { registerAbuseBan } from './config/abuseBan.js';
 
 events.defaultMaxListeners = 25;
 
@@ -86,6 +87,8 @@ async function FastifyApp() {
   await app.register(rateLimitPlugIn, ratelimitOptions);
 
   await checkRedis();
+  await registerAbuseBan(app);
+
   await app.register(fastifyCors, corsOptions);
 
   await app.register(AnilistRoutes, { prefix: '/api/anilist' });

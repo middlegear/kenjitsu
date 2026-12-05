@@ -147,4 +147,4 @@ async function purgeCache(key?: string): Promise<void> {
   }
 }
 
-export { redisGetCache, redisSetCache, purgeCache };
+export { redis, redisGetCache, redisSetCache, purgeCache };
