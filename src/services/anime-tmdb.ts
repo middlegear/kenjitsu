@@ -1190,6 +1190,11 @@ class AnimeTmdb {
       if (this.UNRELEASED_STATUSES.has(animeData.status?.toLowerCase() ?? '')) {
         return { data: null, error: 'Not yet released', status: 400 };
       }
+
+      if (animeData.isAdult) {
+        return { data: null, error: 'Human being of culture', status: 418 };
+      }
+
       const format = animeData.format ? String(animeData.format).toUpperCase() : null;
       const episodeCount = animeData.episodes != null ? Number(animeData.episodes) : null;
 

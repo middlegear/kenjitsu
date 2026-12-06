@@ -2,9 +2,9 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { redis } from '../config/redis.js';
 
 const ABUSE_STATUS_CODES = new Set([400, 403, 404]);
-const MAX_ABUSE_HITS = 5;
-const WINDOW_SECONDS = 60 * 60 * 1;
-const BAN_SECONDS = 60 * 60 * 5;
+const MAX_ABUSE_HITS = 10;
+const WINDOW_SECONDS = 60 * 60 * 2;
+const BAN_SECONDS = 60 * 60 * 12;
 
 function getClientIp(request: FastifyRequest): string {
   const cfIp = request.headers['cf-connecting-ip'];

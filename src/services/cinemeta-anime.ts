@@ -647,6 +647,10 @@ class Cinemeta extends BaseClass {
         };
       }
 
+      if (animeData.isAdult) {
+        return { data: [], error: 'Human being of culture', status: 418 };
+      }
+
       const blacklist = new Set<string>();
 
       const tryEpisodes = async (imdbId: string, type: string, stored?: IStoredRange): Promise<ICinemetaEpisode[]> => {

@@ -1,12 +1,13 @@
 {
-  "include": ["src"],
-  "exclude": ["node_modules"],
+  "include": ["src", "tests"],
+  "exclude": ["node_modules", "dist"],
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
+    "types": ["node"],
     "target": "esnext",
     "module": "nodenext",
-    "moduleResolution": "nodenext",   
+    "moduleResolution": "nodenext",
     "isolatedModules": true,
     "esModuleInterop": true,
     "moduleDetection": "force",
@@ -14,7 +15,7 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "strict": true,
-    "noUncheckedIndexedAccess": false,   // shut some undefined stuff
+    "noUncheckedIndexedAccess": false,
     "lib": ["ESNext"]
   }
 }
