@@ -79,12 +79,6 @@ test('returns an object that contains both providerId and anime info for Anipm',
   expect(data.data).not.toBeNull();
 });
 
-test('returns an object that contains both providerId and anime info for Aniwaves', async () => {
-  const data = await anilist.fetchAniWavesProviderId(116674);
-  expect(data.provider).not.toBeNull();
-  expect(data.data).not.toBeNull();
-});
-
 test('returns an object that contains both providerId and anime info for Animeheaven', async () => {
   const data = await anilist.fetchAnimeHeavenProviderId(116674);
   expect(data.provider).not.toBeNull();

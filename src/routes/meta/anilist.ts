@@ -350,9 +350,7 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
           case 'anikoto':
             result = await anilist.fetchAnikotoProviderId(id);
             break;
-          case 'aniwaves':
-            result = await anilist.fetchAniWavesProviderId(id);
-            break;
+
           case 'anipm':
             result = await anilist.fetchAnipmProviderId(id);
             break;

@@ -4,3 +4,4 @@
 4. Add proxy support. CHECK THIS AGAIN should be separate from the public proxies
 5. Complete support for supabase etc
 6. Add vitest for testing
+7. Suggestions in aniwaves need to be documented and used as fallback or make it the default route for search

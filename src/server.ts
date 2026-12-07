@@ -18,7 +18,7 @@ import { checkRedis, purgeCache } from './config/redis.js';
 import AnikotoRoutes from './routes/anime/anikoto.js';
 import AnimeHeavenRoutes from './routes/anime/animeheaven.js';
 import KitsuRoutes from './routes/meta/kitsu.js';
-import AniwavesRoutes from './routes/anime/aniwaves.js';
+
 import AnipmRoutes from './routes/anime/anipm.js';
 import KAARoutes from './routes/anime/kickassanime.js';
 import { registerAbuseBan } from './config/abuseBan.js';
@@ -96,7 +96,7 @@ async function FastifyApp() {
   await app.register(KitsuRoutes, { prefix: '/api/kitsu' });
 
   await app.register(AnikotoRoutes, { prefix: '/api/anikoto' });
-  await app.register(AniwavesRoutes, { prefix: '/api/aniwaves' });
+
   await app.register(AnipmRoutes, { prefix: '/api/anipm' });
   await app.register(KAARoutes, { prefix: '/api/kaa' });
   await app.register(AnizoneRoutes, { prefix: '/api/anizone' });

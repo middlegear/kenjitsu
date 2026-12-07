@@ -29,7 +29,7 @@ test('return an array of episodes', async () => {
 });
 
 test('return an object containing an array of sources', async () => {
-  const data = await anipm.fetchSources('');
+  const data = await anipm.fetchSources('8384-1');
   expect(data.data).not.toBeNull();
   expect(Array.isArray(data.data?.sources)).toBe(true);
   expect(data.data?.sources.length).toBeGreaterThan(0);

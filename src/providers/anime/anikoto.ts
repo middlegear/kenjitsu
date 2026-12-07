@@ -653,25 +653,21 @@ export class Anikoto extends AnimeParser {
    * @param $ Cheerio instance with loaded home page HTML
    */
   private parseHome($: cheerio.CheerioAPI) {
-    const highlightsSelector: cheerio.SelectorType = 'div#hotest > div.swiper-wrapper > div.swiper-slide.item ';
+    const highlightsSelector: cheerio.SelectorType = 'div.swiper-wrapper > div.swiper-slide';
     const spotlight: IBaseAnime[] = [];
+
     $(highlightsSelector).each((_, element) => {
-      const icons = $(element).find('div.meta.icons');
+      const details = $(element).find('div.ak-detail');
       spotlight.push({
-        id: $(element).find('div.actions > a').attr('href')?.split('/').at(-1) || null,
-        name: $(element).find('div.info > h2.title.d-title').text().trim() || null,
-        romaji: $(element).find('div.info > h2.title.d-title').attr('data-jp') || null,
-        posterImage:
-          $(element)
-            .find('div.image > div')
-            .attr('style')
-            ?.match(/url\(['"]?(.*?)['"]?\)/)?.[1] ?? null,
-        synopsis: $(element).find('div.synopsis').text().trim() || null,
-        rating: icons.find('i.rating').text().trim() || null,
-        quality: icons.find('i.quality').text().trim() || null,
+        id: $(element).find('div.ak-btns > a').attr('href')?.split('/').at(-1) || null,
+        name: $(element).find('div.inner > h2.ak-title.d-title').text().trim() || null,
+        romaji: $(element).find('div.inner > h2.ak-title.d-title').attr('data-jp') || null,
+        posterImage: $(element).find('div.cover > img').attr('src') ?? null,
+        synopsis: $(element).find('div.ak-desc').text().trim() || null,
+        rating: details.find('span.it:has(i.fa-star)').text().trim() || null,
         episodes: {
-          dub: Number($(element).find('.ep-status.dub > span').first().text().trim()) || icons.find('i.dub').length > 0,
-          sub: Number($(element).find('.ep-status.sub > span').first().text().trim()) || icons.find('i.sub').length > 0,
+          dub: false,
+          sub: Number(details.find('span.it:has(i.fa-film)').text().replace(/\D/g, '')) || false,
         },
       });
     });
