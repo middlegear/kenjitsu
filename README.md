@@ -2,8 +2,6 @@
 
 A lightweight **TypeScript**, **Node.js**, **Fastify** API for delivering detailed metadata and sources for anime.
 
-> **Documentation:** [kenjitsu-documentation.vercel.app/docs](https://kenjitsu-documentation.vercel.app/docs)
-
 ## Disclaimer
 
 > This project is for **educational purposes only**.
@@ -29,22 +27,10 @@ npm start
 
 ### Docker
 
-Prebuilt images are published to the GitHub Container Registry with `latest` (stable) and `nightly` tags.
-
 ```bash
-# Stable
 docker pull ghcr.io/middlegear/kenjitsu:latest
 docker run -d -p 3000:3000 --env-file .env ghcr.io/middlegear/kenjitsu:latest
 
-# Nightly
-docker pull ghcr.io/middlegear/kenjitsu:nightly
-docker run -d -p 3000:3000 --env-file .env ghcr.io/middlegear/kenjitsu:nightly
-```
-
-Use the image as a base if you need custom configuration or certificates:
-
-```dockerfile
-FROM ghcr.io/middlegear/kenjitsu:latest
 ```
 
 ## Configuration
