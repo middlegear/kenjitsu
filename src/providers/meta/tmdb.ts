@@ -7,8 +7,9 @@ import type {
   IMetaTVInfo,
   IMovieInfo,
 } from '../../types/meta/meta-movie.js';
-import { BaseClass, type ClientConfig } from '../models/base.js';
+import { BaseClass } from '../models/base.js';
 import { redisGetCache, redisSetCache } from '../../config/redis.js';
+import type { ClientOptions } from '../../config/client.js';
 
 /**
  * A class for interacting with The Movie Database (TMDb) API to search for and retrieve
@@ -24,7 +25,7 @@ export class TheMovieDatabase extends BaseClass {
   /**
    * Creates an instance of the TMDb API client.
    */
-  constructor(options: ClientConfig = {}) {
+  constructor(options: ClientOptions = {}) {
     super({
       browser: 'okhttp4',
       http3: false,

@@ -3,6 +3,7 @@ import { Anilist } from '../src/providers/main.js';
 import { Cinemeta } from '../src/services/cinemeta-anime.js';
 import { AnimeInfoResolver } from '../src/services/anime-resolver.js';
 import { AnimeTmdb } from '../src/services/anime-tmdb.js';
+import { AniSchedule } from '../src/services/anischedule.js';
 
 const anilist = new Anilist();
 const animeInfoResolver = new AnimeInfoResolver();
@@ -80,6 +81,10 @@ test('returns an object that contains both providerId and anime info for Anikoto
 test('returns an object that contains both providerId and anime info for Anipm', async () => {
   const data = await anilist.fetchAnipmProviderId(116674);
   expect(data.provider).not.toBeNull();
+  expect(data.data).not.toBeNull();
+});
+test('returns an object containing info from anischedule', async () => {
+  const data = await new AniSchedule().fetchInfo(116674);
   expect(data.data).not.toBeNull();
 });
 
