@@ -5,6 +5,7 @@ import { type IMetaFormat, Seasons } from '../../types/meta/meta-anime.js';
 import { Cinemeta } from '../../services/cinemeta-anime.js';
 import { AnimeInfoResolver } from '../../services/anime-resolver.js';
 import { AnimeTmdb } from '../../services/anime-tmdb.js';
+import { AniSchedule } from '../../services/anischedule.js';
 
 const anilist = new Anilist();
 const resolver = new AnimeInfoResolver();
@@ -221,6 +222,28 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
 
     try {
       const result = await new AnimeTmdb(resolver).fetchAnimeMeta(Number(id));
+      if (!result || typeof result !== 'object') {
+        return reply.status(502).send({ error: 'Invalid response' });
+      }
+      if (result.error) {
+        return reply.status(result.status as number).send({ error: result.error });
+      }
+
+      return reply
+        .header('Cache-Control', `public, s-maxage=${0.5 * 60 * 60}, stale-while-revalidate=300`)
+        .status(200)
+        .send(result);
+    } catch (error) {
+      return reply.status(500).send({ error: 'Internal server error' });
+    }
+  });
+
+  fastify.get('/anime/:id/anischedule', async (request: FastifyRequest<{ Params: FastifyParams }>, reply: FastifyReply) => {
+    const id = request.params.id;
+    if (!id) return reply.status(400).send({ error: "Missing 'id' parameter" });
+
+    try {
+      const result = await new AniSchedule().fetchInfo(Number(id));
       if (!result || typeof result !== 'object') {
         return reply.status(502).send({ error: 'Invalid response' });
       }
