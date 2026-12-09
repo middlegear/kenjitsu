@@ -33,7 +33,7 @@ export interface ProxyStat {
 }
 
 const PROXY_CACHE_KEY = 'proxy:good';
-const PROXY_CACHE_TTL_HOURS = 0.5;
+const PROXY_CACHE_TTL_HOURS = 1;
 
 const PROXY_SOURCES: { label: string; url: string }[] = [
   {

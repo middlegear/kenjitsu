@@ -245,7 +245,7 @@ export class Anipm extends AnimeParser {
         subtitles: [],
         sources: [],
       };
-      console.log(finalResult);
+
       if (finalResult?.source) {
         extractedData.sources.push({
           url: finalResult.source,

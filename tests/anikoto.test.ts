@@ -22,12 +22,18 @@ test('returns an array based on search suggestions query', async () => {
 
 test('retuns an object containing home page data', async () => {
   const data = await anikoto.fetchHome();
-  expect(Array.isArray(data.data) && data.data.length > 0).toBe(true);
-  expect(Array.isArray(data.recentlyUpdated) && data.recentlyUpdated.length > 0).toBe(true);
+  expect(Array.isArray(data.data)).toBe(true);
+  expect(data.data.length).toBeGreaterThan(0);
+  expect(Array.isArray(data.recentlyUpdated)).toBe(true);
+  expect(data.recentlyUpdated.length).toBeGreaterThan(0);
   expect(Array.isArray(data.upcoming)).toBe(true);
-  expect(Array.isArray(data.sections.recentlyAdded) && data.sections.recentlyAdded.length > 0).toBe(true);
-  expect(Array.isArray(data.sections.recentlyCompleted && data.sections.recentlyCompleted.length > 0)).toBe(true);
-  expect(Array.isArray(data.sections.recentlyReleased) && data.sections.recentlyReleased.length > 0).toBe(true);
+  expect(data.upcoming.length).toBeGreaterThan(0);
+  expect(Array.isArray(data.sections.recentlyAdded)).toBe(true);
+  expect(data.sections.recentlyAdded.length).toBeGreaterThan(0);
+  expect(Array.isArray(data.sections.recentlyCompleted)).toBe(true);
+  expect(data.sections.recentlyCompleted.length).toBeGreaterThan(0);
+  expect(Array.isArray(data.sections.recentlyReleased)).toBe(true);
+  expect(data.sections.recentlyReleased.length).toBeGreaterThan(0);
 });
 
 test('returns an object containing array of mostpopular anime', async () => {
