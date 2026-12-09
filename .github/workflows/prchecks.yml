@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   test:
-    name: Lint, Build & Test
+    name: Lint, Build
     runs-on: ubuntu-latest
 
     steps:

@@ -1,8 +1,9 @@
-import { BaseClass, type ClientConfig } from '../models/base.js';
+import { BaseClass } from '../models/base.js';
 import type { IResponse, IVideoSource } from '../../types/base.js';
+import type { ClientOptions } from '../../config/client.js';
 
 export class Krussdomi extends BaseClass {
-  constructor(options: ClientConfig) {
+  constructor(options: ClientOptions) {
     super(options);
   }
 

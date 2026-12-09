@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import * as cheerio from 'cheerio';
-import { BaseClass, type ClientConfig } from '../models/base.js';
+import { BaseClass } from '../models/base.js';
 import type { IResponse, IVideoSource } from '../../types/base.js';
+import type { ClientOptions } from '../../config/client.js';
 
 export class MegaPlay extends BaseClass {
   private baseUrl = 'https://megaplay.buzz/stream';
 
-  constructor(options: ClientConfig) {
+  constructor(options: ClientOptions) {
     super(options);
   }
 
