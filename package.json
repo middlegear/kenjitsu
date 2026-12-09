@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "dev:ext": "pnpm lint && tsx src/providers/main.ts",
     "test": "vitest  --config vitest.config.ts",
     "lint": "tsc",
