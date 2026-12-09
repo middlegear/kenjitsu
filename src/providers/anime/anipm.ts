@@ -47,6 +47,10 @@ export class Anipm extends AnimeParser {
         totalEpisodes: item.episodeCount,
       }));
 
+      if (items.length === 0) {
+        return { data: [], error: 'No results found', status: 404 };
+      }
+
       return {
         data: items,
       };
@@ -111,6 +115,10 @@ export class Anipm extends AnimeParser {
         hasDub: Boolean(item.dub && item.dubExact),
       }));
 
+      if (episodes.length === 0) {
+        return { data: null, providerEpisodes: [], error: 'No results found', status: 404 };
+      }
+
       return {
         data: info,
         providerEpisodes: episodes,
@@ -157,6 +165,9 @@ export class Anipm extends AnimeParser {
         hasDub: Boolean(item.dub && item.dubExact),
       }));
 
+      if (episodes.length === 0) {
+        return { data: [], error: 'No results found', status: 404 };
+      }
       return {
         data: episodes,
       };
@@ -196,7 +207,7 @@ export class Anipm extends AnimeParser {
         };
       }
 
-      const initialResult = await initialResponse.json(); //// this contains skip times dont ingore
+      const initialResult = await initialResponse.json();
 
       const embedResponse = await this.client.fetch(
         `${this.baseUrl}/api/anime/settlar/session?selection=${initialResult.settlarSelection}&provider=anipm&ep=${epNumber}&channel=${version}&telemetry=0`,

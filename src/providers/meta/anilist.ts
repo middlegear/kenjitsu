@@ -30,10 +30,11 @@ import { Anizone } from '../anime/anizone.js';
 import { AnimeHeaven } from '../anime/animeheaven.js';
 
 import { findBestMatch } from '../../utils/libs.js';
-import { BaseClass, type ClientConfig } from '../models/base.js';
+import { BaseClass } from '../models/base.js';
 import { Anikoto } from '../anime/anikoto.js';
 import { redisGetCache, redisSetCache } from '../../config/redis.js';
 import { Anipm, KickAssAnime } from '../main.js';
+import type { ClientOptions } from '../../config/client.js';
 
 /**
  * A class for interacting with the Anilist API to search for anime, fetch detailed information,
@@ -45,7 +46,7 @@ import { Anipm, KickAssAnime } from '../main.js';
 export class Anilist extends BaseClass {
   private readonly baseUrl: string = 'https://graphql.anilist.co';
 
-  constructor(options: ClientConfig = {}) {
+  constructor(options: ClientOptions = {}) {
     super({
       rateLimit: { intervalMs: 60000, requestsPerInterval: 29 },
       ...options,

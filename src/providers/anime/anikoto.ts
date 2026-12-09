@@ -102,6 +102,14 @@ export class Anikoto extends AnimeParser {
    * fetchSchedule(-5); // UTC-5
    */
   async fetchSchedule(timezone: number): Promise<IResponse<ScheduleDay[] | []>> {
+    if (!timezone) {
+      return {
+        data: [],
+        error: 'Missing required param: timezone',
+        status: 400,
+      };
+    }
+
     try {
       const response = await this.client.fetch(`${this.baseUrl}/ajax/schedule?tz=${timezone}`, {
         method: 'GET',
@@ -152,7 +160,7 @@ export class Anikoto extends AnimeParser {
     if (!query) {
       return {
         data: [],
-        error: this.formatHttpError(400),
+        error: 'Missing required param: query',
         status: 400,
       };
     }
@@ -386,7 +394,7 @@ export class Anikoto extends AnimeParser {
           currentPage: 0,
           lastPage: 0,
           data: [],
-          error: this.formatHttpError(400),
+          error: 'Missing required param: format!',
           status: 400,
         };
     }
@@ -1001,7 +1009,7 @@ export class Anikoto extends AnimeParser {
       });
     });
     if (Array.isArray(results) && results.length === 0) {
-      return { data: [], error: this.formatHttpError(400), status: 404 };
+      return { data: [], error: 'No results found', status: 404 };
     }
     return { data: results };
   }
@@ -1076,7 +1084,7 @@ export class Anikoto extends AnimeParser {
         currentPage: 0,
         lastPage: 0,
         data: [],
-        error: this.formatHttpError(400),
+        error: 'Bad request',
         status: 400,
       };
     }

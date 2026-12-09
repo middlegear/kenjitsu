@@ -23,7 +23,7 @@ export class KickAssAnime extends AnimeParser {
     if (!query) {
       return {
         data: [],
-        error: this.formatHttpError(400),
+        error: 'Missing required params: query!',
         status: 400,
       };
     }
@@ -63,6 +63,15 @@ export class KickAssAnime extends AnimeParser {
   }
 
   async fetchAnimeInfo(id: string): Promise<IAnimeInfoResponse<IBaseAnimeInfo | null>> {
+    if (!id) {
+      return {
+        data: null,
+        error: 'Missing required params: animeId!',
+        status: 400,
+        providerEpisodes: [],
+      };
+    }
+
     try {
       const response = await this.client.fetch(`${this.baseUrl}/api/show/${id}`, {
         method: 'GET',
@@ -243,6 +252,10 @@ export class KickAssAnime extends AnimeParser {
             });
           }
         }
+      }
+
+      if (providerEpisodes.length === 0) {
+        return { data: null, providerEpisodes: [], error: 'No episode result found', status: 404 };
       }
 
       return {

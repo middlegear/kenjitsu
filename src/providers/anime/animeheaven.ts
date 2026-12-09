@@ -24,7 +24,7 @@ export class AnimeHeaven extends AnimeParser {
 
   override async search(query: string): Promise<IResponse<IBase[] | []>> {
     if (!query) {
-      return { data: [], error: this.formatHttpError(400), status: 400 };
+      return { data: [], error: 'Missing required params: query', status: 400 };
     }
     try {
       const response = await fetch(`${this.baseUrl}/fastsearch.php?xhr=1&s=${decodeURIComponent(query)}`, {
@@ -50,7 +50,7 @@ export class AnimeHeaven extends AnimeParser {
   }
   override async fetchAnimeInfo(id: string): Promise<IAnimeInfoResponse<IBaseMediaInfo | null>> {
     if (!id) {
-      return { data: null, providerEpisodes: [], error: this.formatHttpError(400), status: 400 };
+      return { data: null, providerEpisodes: [], error: 'Missing required params: animeId', status: 400 };
     }
     try {
       const response = await this.client.fetch(`${this.baseUrl}/anime.php?${id}`, { method: 'GET' });
@@ -164,7 +164,9 @@ export class AnimeHeaven extends AnimeParser {
       })
       .get()
       .reverse();
-
+    if (animeinfo === null || episodes.length === 0) {
+      return { data: null, providerEpisodes: [], error: 'No results found', status: 404 };
+    }
     return {
       data: animeinfo,
       providerEpisodes: episodes,
@@ -182,6 +184,9 @@ export class AnimeHeaven extends AnimeParser {
           : null,
       });
     });
+    if (Array.isArray(results) && results.length === 0) {
+      return { data: [], error: 'No results found', status: 404 };
+    }
     return { data: results };
   }
 }

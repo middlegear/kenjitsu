@@ -10,7 +10,7 @@ import type {
 } from '../../types/base.js';
 import type { IAnimeInfoResponse } from '../../types/anime.js';
 import { AnimeParser } from '../models/animeparser.js';
-import type { ClientConfig } from '../models/base.js';
+import type { ClientOptions } from '../../config/client.js';
 
 /**
  * Anizone class for interacting with the Anizone anime streaming platform.
@@ -19,7 +19,7 @@ import type { ClientConfig } from '../models/base.js';
  * @extends AnimeParser
  */
 export class Anizone extends AnimeParser {
-  constructor(baseUrl: string = 'https://anizone.to', options: ClientConfig = {}) {
+  constructor(baseUrl: string = 'https://anizone.to', options: ClientOptions = {}) {
     super(baseUrl, {
       browser: 'firefox158',
       useInbuiltProxy: true,
@@ -46,7 +46,7 @@ export class Anizone extends AnimeParser {
     if (!query) {
       return {
         data: [],
-        error: this.formatHttpError(400),
+        error: 'Missing required params: query!',
         status: 400,
       };
     }
@@ -78,7 +78,7 @@ export class Anizone extends AnimeParser {
     if (!animeId) {
       return {
         data: null,
-        error: this.formatHttpError(400),
+        error: 'Missing required params: animeId!',
         status: 400,
         providerEpisodes: [],
       };

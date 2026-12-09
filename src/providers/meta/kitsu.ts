@@ -31,6 +31,10 @@ export class Kitsu extends BaseClass {
    *          objects, or an empty array on failure.
    */
   async search(query: string): Promise<IResponse<IMetaAnime[] | []>> {
+    if (!query) {
+      return { data: [], error: 'Missing required param: query!', status: 400 };
+    }
+
     const cacheKey = `kitsu-search-${query.trim().toLowerCase()}`;
     const cached = await redisGetCache<IResponse<IMetaAnime[] | []>>(cacheKey);
     if (cached) return cached;
@@ -136,6 +140,10 @@ export class Kitsu extends BaseClass {
    *          or an empty array on failure.
    */
   async searchSlug(query: string): Promise<IResponse<IMetaAnime[] | []>> {
+    if (!query) {
+      return { data: [], error: 'Missing required param: query!', status: 400 };
+    }
+
     const cacheKey = `kitsu-slug-${query.trim().toLowerCase()}`;
     const cached = await redisGetCache<IResponse<IMetaAnime[] | []>>(cacheKey);
     if (cached) return cached;
@@ -241,6 +249,10 @@ export class Kitsu extends BaseClass {
    *          or `null` on failure.
    */
   async fetchInfo(id: number): Promise<IResponse<IMetaAnime | null>> {
+    if (!id) {
+      return { data: null, error: 'Missing required param: kitsuId!', status: 400 };
+    }
+
     const cacheKey = `kitsu-info-${id}`;
     const cached = await redisGetCache<IResponse<IMetaAnime | null>>(cacheKey);
     if (cached) return cached;
@@ -341,7 +353,7 @@ export class Kitsu extends BaseClass {
    * @returns A response containing an array of episode objects.
    */
   async fetchEpisodes(id: number): Promise<IResponse<IMetaAnimeEpisode[] | []>> {
-    if (!id) return { error: `Missing required param: id`, data: [] };
+    if (!id) return { error: `Missing required param: id`, data: [], status: 400 };
 
     const cacheKey = `kitsu-episodes-${id}`;
     const cached = await redisGetCache<IResponse<IMetaAnimeEpisode[] | []>>(cacheKey);
@@ -372,6 +384,10 @@ export class Kitsu extends BaseClass {
    * @returns A response containing a lightweight mapping object
    */
   async fetchMapping(id: number, externalSite: string = 'anilist'): Promise<IResponse<IProviderId | null>> {
+    if (!id) {
+      return { data: null, error: 'Missing required param: kitsuId!', status: 400 };
+    }
+
     const cacheKey = `kitsu-mapping-${externalSite}-${id}`;
     const cached = await redisGetCache<IResponse<IProviderId | null>>(cacheKey);
     if (cached) return cached;
@@ -396,7 +412,7 @@ export class Kitsu extends BaseClass {
       if (!kitsuId) {
         return {
           data: null,
-          error: this.formatHttpError(404),
+          error: 'No kitsu Id',
           status: 404,
         };
       }
@@ -514,6 +530,13 @@ export class Kitsu extends BaseClass {
    *          timeline, with the earliest entry marked `relationType: 'ROOT'`.
    */
   async fetchParentSeries(mediaId: string): Promise<IResponse<IRelatedAnimeData[] | []>> {
+    if (!mediaId) {
+      return {
+        data: [],
+        error: 'Missing a required parameter: mediaId',
+        status: 400,
+      };
+    }
     const visitedIds = new Set<string>();
 
     const cacheKey = `kitsu-franchise-${mediaId}`;
@@ -707,6 +730,13 @@ export class Kitsu extends BaseClass {
    * @returns A response containing an array of episode objects.
    */
   private async fetchKitsuEpisodes(id: number): Promise<IResponse<IMetaAnimeEpisode[] | []>> {
+    if (!id) {
+      return {
+        data: [],
+        error: 'Missing a required parameter: kitsuId',
+        status: 400,
+      };
+    }
     try {
       const response = await this.client.fetch(`${this.baseUrl}/anime/${id}/episodes`, {
         method: 'GET',
