@@ -17,6 +17,8 @@ export class AnimeHeaven extends AnimeParser {
   constructor(baseUrl: string = 'https://animeheaven.me', options: ClientOptions = {}) {
     super(baseUrl, {
       browser: 'firefox158',
+      useInbuiltProxy: true,
+      ignoreTlsErrors: true,
       ...options,
     });
     this.baseUrl = baseUrl;

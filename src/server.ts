@@ -98,7 +98,7 @@ async function FastifyApp() {
   await app.register(AnipmRoutes, { prefix: '/api/anipm' });
   await app.register(KAARoutes, { prefix: '/api/kaa' });
   await app.register(AnizoneRoutes, { prefix: '/api/anizone' });
-  // await app.register(AnimeHeavenRoutes, { prefix: '/api/animeheaven' });
+  await app.register(AnimeHeavenRoutes, { prefix: '/api/animeheaven' });
   await app.register(TheMovieDatabaseRoutes, { prefix: '/api/tmdb' });
   await app.register(StaticRoutes);
   try {
