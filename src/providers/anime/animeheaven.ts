@@ -16,7 +16,7 @@ import { AnimeParser } from '../models/animeparser.js';
 export class AnimeHeaven extends AnimeParser {
   constructor(baseUrl: string = 'https://animeheaven.me', options: ClientOptions = {}) {
     super(baseUrl, {
-      browser: 'chrome151',
+      browser: 'firefox158',
       ...options,
     });
     this.baseUrl = baseUrl;
@@ -29,6 +29,9 @@ export class AnimeHeaven extends AnimeParser {
     try {
       const response = await fetch(`${this.baseUrl}/fastsearch.php?xhr=1&s=${decodeURIComponent(query)}`, {
         method: 'GET',
+        headers: {
+          Referer: `${this.baseUrl}/`,
+        },
       });
       if (!response.ok) {
         return {
