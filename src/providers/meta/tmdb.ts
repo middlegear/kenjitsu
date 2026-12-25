@@ -863,6 +863,7 @@ export class TheMovieDatabase extends BaseClass {
     try {
       const queryString = new URLSearchParams({
         api_key: this.apiKey,
+        include_image_language: 'en,null',
       }).toString();
 
       const response = await this.client.fetch(`${this.baseUrl}/tv/${tmdbId}/images?${queryString}`, {
@@ -929,6 +930,7 @@ export class TheMovieDatabase extends BaseClass {
     try {
       const queryString = new URLSearchParams({
         api_key: this.apiKey,
+        include_image_language: 'en,null',
       }).toString();
 
       const response = await this.client.fetch(`${this.baseUrl}/movie/${tmdbId}/images?${queryString}`, {
