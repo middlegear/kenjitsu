@@ -353,10 +353,12 @@ export default async function TheMovieDatabaseRoutes(fastify: FastifyInstance) {
           return reply.status(result.status ?? 500).send({ error: result.error });
         }
 
-        return reply
-          .header('Cache-Control', `public, s-maxage=${168 * 60 * 60}, stale-while-revalidate=300`)
-          .status(200)
-          .send(result);
+        return (
+          reply
+            // .header('Cache-Control', `public, s-maxage=${168 * 60 * 60}, stale-while-revalidate=300`)
+            .status(200)
+        );
+        // .send(result);
       } catch (error) {
         return reply.status(500).send({ error: `Internal server error occurred: ${error}` });
       }
