@@ -1,7 +1,9 @@
 import type { IResponse } from '../../types/base.js';
 import type {
+  IArtWorks,
   IMetaMovie,
   IMetaMovieArtworks,
+  IMetaMovieArtworksV2,
   IMetaMovieEpisodes,
   IMetaMoviePaginated,
   IMetaTVInfo,
@@ -844,10 +846,52 @@ export class TheMovieDatabase extends BaseClass {
     }
   }
 
-  /**
-   * Fetches Artworks for shows
-   */
-  async fetchShowArtWorks(tmdbId: number): Promise<IResponse<IMetaMovieArtworks | null>> {
+  private toArtWork(item: any, size: 'w1280' | 'w780' | 'original'): IArtWorks | null {
+    if (!item?.file_path) return null;
+    const url = `https://image.tmdb.org/t/p/${size}${item.file_path}`;
+    return {
+      height: item.height ?? 0,
+      width: item.width ?? 0,
+      small: url,
+      medium: url,
+      large: url,
+      original: url,
+    };
+  }
+
+  private sortByVotes(items: any[] | undefined): any[] {
+    return (Array.isArray(items) ? items : [])
+      .filter(item => Boolean(item?.file_path))
+      .sort((a, b) => (b?.vote_average ?? 0) - (a?.vote_average ?? 0) || (b?.vote_count ?? 0) - (a?.vote_count ?? 0));
+  }
+
+  private splitByLang(
+    items: any[] | undefined,
+    preferredLang: string | null,
+    size: 'w1280' | 'w780' | 'original',
+  ): { primary: IArtWorks[]; secondary: IArtWorks[] } {
+    const sorted = this.sortByVotes(items);
+    const primary: IArtWorks[] = [];
+    const secondary: IArtWorks[] = [];
+
+    for (const item of sorted) {
+      const art = this.toArtWork(item, size);
+      if (!art) continue;
+      if ((item?.iso_639_1 ?? null) === preferredLang) {
+        primary.push(art);
+      } else {
+        secondary.push(art);
+      }
+    }
+
+    return { primary, secondary };
+  }
+
+  private async fetchArtWorks(
+    mediaType: 'tv' | 'movie',
+    tmdbId: number,
+    cacheKey: string,
+  ): Promise<IResponse<IMetaMovieArtworksV2 | null>> {
     if (!tmdbId) {
       return {
         data: null,
@@ -856,8 +900,7 @@ export class TheMovieDatabase extends BaseClass {
       };
     }
 
-    const cacheKey = `tmdb-show-art-${tmdbId}`;
-    const cached = await redisGetCache<IResponse<IMetaMovieArtworks | null>>(cacheKey);
+    const cached = await redisGetCache<IResponse<IMetaMovieArtworksV2 | null>>(cacheKey);
     if (cached) return cached;
 
     try {
@@ -866,7 +909,7 @@ export class TheMovieDatabase extends BaseClass {
         include_image_language: 'en,null',
       }).toString();
 
-      const response = await this.client.fetch(`${this.baseUrl}/tv/${tmdbId}/images?${queryString}`, {
+      const response = await this.client.fetch(`${this.baseUrl}/${mediaType}/${tmdbId}/images?${queryString}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -883,23 +926,27 @@ export class TheMovieDatabase extends BaseClass {
       }
 
       const result = await response.json();
-      const data: IMetaMovieArtworks = {
-        backdrop: (result.backdrops || []).map((item: any) =>
-          item.file_path ? `https://image.tmdb.org/t/p/w1280${item.file_path}` : null,
-        ),
-        logos: (result.logos || []).map((item: any) =>
-          item.file_path ? `https://image.tmdb.org/t/p/w780${item.file_path}` : null,
-        ),
-        posterImages: (result.posters || []).map((item: any) =>
-          item.file_path ? `https://image.tmdb.org/t/p/original${item.file_path}` : null,
-        ),
+      const backdrops = this.splitByLang(result.backdrops, null, 'w1280');
+      const logos = this.splitByLang(result.logos, 'en', 'w780');
+      const posters = this.splitByLang(result.posters, 'en', 'original');
+
+      const data: IMetaMovieArtworksV2 = {
+        backdrop: {
+          clean: backdrops.primary,
+          titled: backdrops.secondary,
+        },
+        logos: {
+          en: logos.primary,
+          other: logos.secondary,
+        },
+        posterImages: {
+          titled: posters.primary,
+          clean: posters.secondary,
+        },
       };
 
-      const finalResult = { data: data };
-
-      if (data) {
-        await redisSetCache<IResponse<IMetaMovieArtworks | null>>(cacheKey, finalResult, 168);
-      }
+      const finalResult: IResponse<IMetaMovieArtworksV2 | null> = { data };
+      await redisSetCache<IResponse<IMetaMovieArtworksV2 | null>>(cacheKey, finalResult, 168);
 
       return finalResult;
     } catch (error) {
@@ -909,75 +956,21 @@ export class TheMovieDatabase extends BaseClass {
         status: 500,
       };
     }
+  }
+
+  /**
+   * Fetches Artworks for shows
+   */
+  async fetchShowArtWorks(tmdbId: number): Promise<IResponse<IMetaMovieArtworksV2 | null>> {
+    return this.fetchArtWorks('tv', tmdbId, `v2:tmdb-show-art-${tmdbId}`);
   }
 
   /**
    * Fetches Artworks for movies
    */
-  async fetchMovieArtWorks(tmdbId: number): Promise<IResponse<IMetaMovieArtworks | null>> {
-    if (!tmdbId) {
-      return {
-        data: null,
-        error: 'Missing required parameter: tmdbId',
-        status: 400,
-      };
-    }
-
-    const cacheKey = `tmdb-movie-art-${tmdbId}`;
-    const cached = await redisGetCache<IResponse<IMetaMovieArtworks | null>>(cacheKey);
-    if (cached) return cached;
-
-    try {
-      const queryString = new URLSearchParams({
-        api_key: this.apiKey,
-        include_image_language: 'en,null',
-      }).toString();
-
-      const response = await this.client.fetch(`${this.baseUrl}/movie/${tmdbId}/images?${queryString}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        return {
-          data: null,
-          error: response?.statusText,
-          status: response.status,
-        };
-      }
-
-      const result = await response.json();
-      const data: IMetaMovieArtworks = {
-        backdrop: (result.backdrops || []).map((item: any) =>
-          item.file_path ? `https://image.tmdb.org/t/p/w1280${item.file_path}` : null,
-        ),
-        logos: (result.logos || []).map((item: any) =>
-          item.file_path ? `https://image.tmdb.org/t/p/w780${item.file_path}` : null,
-        ),
-        posterImages: (result.posters || []).map((item: any) =>
-          item.file_path ? `https://image.tmdb.org/t/p/original${item.file_path}` : null,
-        ),
-      };
-
-      const finalResult = { data: data };
-
-      if (data) {
-        await redisSetCache<IResponse<IMetaMovieArtworks | null>>(cacheKey, finalResult, 168);
-      }
-
-      return finalResult;
-    } catch (error) {
-      return {
-        data: null,
-        error: error instanceof Error ? error.message : 'Unknown error occurred',
-        status: 500,
-      };
-    }
+  async fetchMovieArtWorks(tmdbId: number): Promise<IResponse<IMetaMovieArtworksV2 | null>> {
+    return this.fetchArtWorks('movie', tmdbId, `v2:tmdb-movie-art-${tmdbId}`);
   }
-
   /**
    * Helper to format episode data (latest / next)
    */

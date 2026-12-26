@@ -16,9 +16,11 @@ export interface IMetaMovie {
   genres: string;
   rating: string;
 }
+
 export interface IMovieInfo extends IMetaMovie {
   artWorks: IMetaMovieArtworks;
 }
+
 export interface IMetaTVInfo extends IMovieInfo {
   lastAired: string;
   totalSeasons: number;
@@ -44,7 +46,7 @@ export interface IMetaTVInfo extends IMovieInfo {
     rating: number;
     airDate: string;
   } | null;
-  seasons: IMetaMovieSeasons[] | [];
+  seasons: IMetaMovieSeasons[];
 }
 
 export interface IMetaMovieSeasons {
@@ -58,7 +60,7 @@ export interface IMetaMovieSeasons {
   posterImage: string | null;
 }
 
-interface IArtWorks {
+export interface IArtWorks {
   height: number;
   width: number;
   small: string;
@@ -68,9 +70,24 @@ interface IArtWorks {
 }
 
 export interface IMetaMovieArtworks {
-  backdrop: IArtWorks[] | [];
-  logos: IArtWorks[] | [];
-  posterImages: IArtWorks[] | [];
+  backdrop: IArtWorks[];
+  logos: IArtWorks[];
+  posterImages: IArtWorks[];
+}
+
+export interface IMetaMovieArtworksV2 {
+  backdrop: {
+    clean: IArtWorks[];
+    titled: IArtWorks[];
+  };
+  logos: {
+    en: IArtWorks[];
+    other: IArtWorks[];
+  };
+  posterImages: {
+    clean: IArtWorks[];
+    titled: IArtWorks[];
+  };
 }
 
 export interface IMetaMovieEpisodes {
@@ -85,13 +102,13 @@ export interface IMetaMovieEpisodes {
   tmdbId?: number | null;
   runtime: string | null;
   images: string | null | any;
-  // [x: string]: any;
 }
 
 export interface IMetaMoviePaginated<T> extends IBasePaginated<T> {
   lastPage: number;
   totalResults: number;
 }
+
 export interface IMetaMovieInfoResponse<T> extends IResponse<T> {
   images: IMetaMovieArtworks | null;
 }
