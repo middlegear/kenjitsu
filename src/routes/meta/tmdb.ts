@@ -357,8 +357,8 @@ export default async function TheMovieDatabaseRoutes(fastify: FastifyInstance) {
           reply
             // .header('Cache-Control', `public, s-maxage=${168 * 60 * 60}, stale-while-revalidate=300`)
             .status(200)
+            .send(result)
         );
-        // .send(result);
       } catch (error) {
         return reply.status(500).send({ error: `Internal server error occurred: ${error}` });
       }
