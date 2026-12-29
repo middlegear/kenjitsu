@@ -2,149 +2,125 @@ import 'dotenv/config';
 import { Redis } from 'ioredis';
 import { LRUCache } from 'lru-cache';
 
-const port = Number(process.env.REDIS_PORT) || 6379;
-const host = process.env.REDIS_HOST;
-const password = process.env.REDIS_PASSWORD;
-
-const isRedisEnabled = Boolean(host && password);
-
-let redisInstance: Redis | null = null;
-
-function initRedis() {
-  if (!isRedisEnabled) return null;
-  if (!redisInstance) {
-    redisInstance = new Redis({
-      host,
-      port,
-      password,
-      tls: {},
-      lazyConnect: true,
-      maxRetriesPerRequest: 3,
-      enableReadyCheck: true,
-    });
-
-    redisInstance.on('connect', () => console.log('🟢 Redis connected'));
-    redisInstance.on('error', err => console.error('🔴 Redis error:', err.message));
-    redisInstance.on('end', () => console.log('🟡 Redis connection closed'));
-  }
-  return redisInstance;
+const { REDIS_HOST: host, REDIS_PASSWORD: password } = process.env;
+const HOUR_MS = 3_600_000;
+const max = Number(process.env.MEMORY_MAX_ENTRIES ?? 1000);
+if (!Number.isSafeInteger(max) || max <= 0) {
+  throw new RangeError('MEMORY_MAX_ENTRIES must be a positive integer');
 }
 
-const redis = initRedis();
+const memory = new LRUCache<string, string>({
+  max,
+  maxSize: 16 * 1024 * 1024,
+  sizeCalculation: (value, key) => 2 * (value.length + key.length),
+});
+const pending = new Map<string, Promise<string | null>>();
+export const redis =
+  host && password
+    ? new Redis({
+        host,
+        password,
+        port: Number(process.env.REDIS_PORT) || 6379,
+        tls: {},
+        lazyConnect: true,
+        maxRetriesPerRequest: 3,
+        enableReadyCheck: true,
+      })
+    : null;
 
-export async function checkRedis() {
+function report(operation: string, error: unknown) {
+  console.error(`Redis ${operation} failed`, error instanceof Error ? error.message : error);
+}
+
+redis?.on('error', error => report('connection', error));
+
+export async function checkRedis(): Promise<void> {
   if (!redis) {
-    console.warn('⚠️ Redis is disabled (missing environment variables). Using in-memory cache only.');
+    console.warn('Redis disabled. Using in-memory cache only.');
     return;
   }
-
   try {
-    if (redis.status === 'wait' || redis.status === 'end') {
-      await redis.connect();
-    }
-  } catch (err) {
-    console.error('❌ Redis Connection Failed:', err);
-  }
-}
-
-const DEFAULT_CACHE_EXPIRY_HOURS = 1;
-const MEMORY_MAX_ENTRIES = 100;
-
-const memoryCache = new LRUCache<string, string>({ max: MEMORY_MAX_ENTRIES });
-
-const HOUR_MS = 3_600_000;
-
-/**
- * Sets a value in the cache (in-memory, plus Redis when configured).
- * @param key your key to set cache
- * @param value the data you want cached
- * @param ttlInHours Set cache expiry in hours. Use 0 for permanent storage (default = 1 hour)
- */
-async function redisSetCache<T>(key: string, value: T, ttlInHours: number = DEFAULT_CACHE_EXPIRY_HOURS): Promise<void> {
-  const stringValue = JSON.stringify(value);
-
-  // lru-cache: ttl 0 = no expiry (still subject to LRU eviction at max entries)
-  memoryCache.set(key, stringValue, { ttl: ttlInHours * HOUR_MS });
-  console.log(
-    ttlInHours === 0
-      ? `Data stored permanently in memory (Key: ${key})`
-      : `Data stored in memory with TTL (Key: ${key}, TTL: ${ttlInHours} hours)`,
-  );
-
-  if (!redis) return;
-
-  try {
-    if (ttlInHours === 0) {
-      await redis.set(key, stringValue);
-      console.log(`Data stored permanently in Redis (Key: ${key})`);
-    } else {
-      await redis.set(key, stringValue, 'EX', Math.ceil(ttlInHours * 3600));
-      console.log(`Data stored in Redis with TTL (Key: ${key}, TTL: ${ttlInHours} hours)`);
-    }
+    if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
   } catch (error) {
-    console.error(`Redis set failed (Key: ${key}):`, error instanceof Error ? error.message : error);
+    report('health check', error);
   }
 }
 
-/**
- * Retrieves a value from the cache (memory first, then Redis when configured).
- * @param key your key to retrieve data
- */
-async function redisGetCache<T>(key: string): Promise<T | null> {
-  const local = memoryCache.get(key);
+/** Zero disables expiration. Entries can still be evicted. */
+export async function redisSetCache<T>(key: string, value: T, ttlInHours = 1): Promise<void> {
+  const ttl = Math.ceil(ttlInHours * HOUR_MS);
+  if (ttlInHours < 0 || !Number.isSafeInteger(ttl)) {
+    throw new RangeError('Invalid cache TTL');
+  }
+  const data = JSON.stringify(value);
+  if (data === undefined) throw new TypeError('Cache values must be JSON serializable');
+
+  pending.delete(key);
+  memory.set(key, data, { ttl });
+  if (!redis) return;
+  try {
+    if (ttl === 0) await redis.set(key, data);
+    else await redis.set(key, data, 'PX', ttl);
+  } catch (error) {
+    report('write', error);
+  }
+}
+
+async function readRedis(client: Redis, key: string, current: () => boolean): Promise<string | null> {
+  try {
+    const start = Date.now();
+
+    const data = await client.get(key);
+    if (data === null) return null;
+    const remaining = await client.pttl(key);
+    if (remaining !== -1 && remaining <= 0) return null;
+    JSON.parse(data);
+    const ttl = remaining === -1 ? 0 : remaining - Math.max(0, Date.now() - start);
+
+    if (current() && (remaining === -1 || ttl > 0)) {
+      memory.set(key, data, { ttl });
+    }
+    return data;
+  } catch (error) {
+    report('read', error);
+    return null;
+  }
+}
+
+export async function redisGetCache<T>(key: string): Promise<T | null> {
+  const local = memory.get(key);
   if (local !== undefined) {
-    console.log(`Cache hit (memory) - Key: ${key}`);
     return JSON.parse(local) as T;
   }
+  if (!redis) return null;
 
-  if (!redis) {
-    console.log(`Cache miss - Key: ${key}`);
-    return null;
+  let request = pending.get(key);
+  if (!request) {
+    request = readRedis(redis, key, () => pending.get(key) === request);
+    pending.set(key, request);
   }
-
   try {
-    const data = await redis.get(key);
-
-    if (data === null) {
-      console.log(`Cache miss - Key: ${key}`);
-      return null;
-    }
-
-    const remainingMs = await redis.pttl(key);
-    if (remainingMs === -2) {
-      console.log(`Cache miss - Key: ${key}`);
-      return null;
-    }
-    memoryCache.set(key, data, { ttl: remainingMs > 0 ? remainingMs : 0 });
-
-    console.log(`Cache hit (Redis) - Key: ${key}`);
-    return JSON.parse(data) as T;
-  } catch (error) {
-    console.error(`Redis get failed (Key: ${key}):`, error instanceof Error ? error.message : error);
-    return null;
+    const data = await request;
+    return data === null ? null : (JSON.parse(data) as T);
+  } finally {
+    if (pending.get(key) === request) pending.delete(key);
   }
 }
 
-/**
- * Purges a specific key or the entire cache (memory + Redis when configured).
- */
-async function purgeCache(key?: string): Promise<void> {
-  if (key) memoryCache.delete(key);
-  else memoryCache.clear();
-
+/** With no key, clears the entire selected Redis database. */
+export async function purgeCache(key?: string): Promise<void> {
+  if (key === undefined) {
+    pending.clear();
+    memory.clear();
+  } else {
+    memory.delete(key);
+    pending.delete(key);
+  }
   if (!redis) return;
-
   try {
-    if (key) {
-      await redis.del(key);
-      console.log(`Cache cleared for key: ${key}`);
-    } else {
-      await redis.flushdb();
-      console.log('Entire cache has been purged');
-    }
+    if (key === undefined) await redis.flushdb();
+    else await redis.del(key);
   } catch (error) {
-    console.error('Redis purge failed:', error instanceof Error ? error.message : error);
+    report('purge', error);
   }
 }
-
-export { redis, redisGetCache, redisSetCache, purgeCache };

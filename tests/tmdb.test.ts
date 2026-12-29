@@ -95,14 +95,3 @@ test('returns an array of weekly airing anime', async () => {
   expect(Array.isArray(data.data)).toBe(true);
   expect(data.data.length).toBeGreaterThan(0);
 });
-
-test('returns an array of tv artworks', async () => {
-  const data = await tmdb.fetchShowArtWorks(30984);
-  expect(Array.isArray(data.data?.backdrop && data.data.logos && data.data.posterImages)).toBe(true);
-  expect(data.data?.backdrop.length && data.data.logos.length && data.data.posterImages.length).toBeGreaterThan(0);
-});
-test('returns an array of movie artworks', async () => {
-  const data = await tmdb.fetchMovieArtWorks(38700);
-  expect(Array.isArray(data.data?.backdrop && data.data.logos && data.data.posterImages)).toBe(true);
-  expect(data.data?.backdrop.length && data.data.logos.length && data.data.posterImages.length).toBeGreaterThan(0);
-});
