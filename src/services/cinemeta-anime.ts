@@ -5,7 +5,7 @@ import { BaseClass } from '../providers/models/base.js';
 import type { IResponse } from '../types/base.js';
 import type { ICinemetaEpisode, ICineMetaSearch } from '../types/cinemeta.js';
 import type { IMetaAnime, IRelatedAnimeData } from '../types/meta/meta-anime.js';
-import { AIOMetadata, type MediaType } from './aiometadata.js';
+import { AIOMetadata, type AIOMetaAnimeMap, type MediaType } from './aiometadata.js';
 import type { AnimeInfoResolver } from './anime-resolver.js';
 import { getByAnilistId, upsertMapping } from '../db/queries.js';
 
@@ -166,6 +166,7 @@ class Cinemeta extends BaseClass {
     allEpisodes: ICinemetaEpisode[],
     mediaType: string,
     stored?: IStoredRange,
+    mapped = false,
   ): ICinemetaEpisode[] {
     const startDate = this.normalizeDate(anime.releaseDate);
     const rawEnd = this.normalizeDate(anime.endDate);
@@ -191,7 +192,15 @@ class Cinemeta extends BaseClass {
 
     const anchorIdx =
       storedStartIdx !== -1 ? storedStartIdx : startDate ? this.findAnchorIndex(sorted, startDate, mediaType) : null;
-    if (anchorIdx === null) return [];
+    if (anchorIdx === null) {
+      // A direct ID mapping can still identify a complete release when dates disagree.
+      if (!mapped) return [];
+      if (mediaType === 'movie') return sorted[0]?.type === 'movie' ? sorted.slice(0, 1) : [];
+      if (episodeCount === sorted.length && sorted.every(ep => ep.seasonNumber === sorted[0].seasonNumber)) {
+        return sorted;
+      }
+      return [];
+    }
 
     const fromStart = sorted.slice(anchorIdx);
 
@@ -281,23 +290,34 @@ class Cinemeta extends BaseClass {
     }
   }
 
-  /**
-   * Aligns a releasing anime's episode list with what has actually aired,
-   * using AniSchedule as the source of truth.
-   *
-   * AniSchedule lists only upcoming episodes, so the next unaired episode
-   * number minus one is the number of episodes already out.
-   *
-   * - More episodes than that: the excess is cut (Cinemeta placeholders,
-   *   later seasons caught by an open-ended range, etc.).
-   * - Fewer: the aired episodes Cinemeta hasn't caught up on are padded.
-   *   Their airing time comes from the schedule when listed; otherwise it is
-   *   the first scheduled airing stepped back by the schedule's own interval.
-   *
-   * Season/episode numbers continue from the last real Cinemeta episode so
-   * imdbIds line up with Cinemeta's numbering. Anime missing from the
-   * schedule are returned untouched.
-   */
+  private async recentAirings(id: number, now: number): Promise<IScheduleNode[]> {
+    const key = `anilist-latest-episodes-${id}`;
+    try {
+      const cached = await redisGetCache<IScheduleNode[]>(key);
+      if (cached) return cached;
+
+      const response = await this.client.fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: `query ($id: Int, $now: Int) {
+            Page(perPage: 3) {
+              airingSchedules(mediaId: $id, airingAt_lesser: $now, sort: EPISODE_DESC) { episode airingAt }
+            }
+          }`,
+          variables: { id, now: now + 1 },
+        }),
+      });
+      if (!response.ok) return [];
+      const result = (await response.json()) as { data?: { Page?: { airingSchedules: IScheduleNode[] } } };
+      const nodes = result.data?.Page?.airingSchedules ?? [];
+      await redisSetCache(key, nodes, 5 / 60);
+      return nodes;
+    } catch {
+      return [];
+    }
+  }
+
   private async syncWithSchedule(
     anilistId: number,
     anime: IMetaAnime,
@@ -306,31 +326,35 @@ class Cinemeta extends BaseClass {
     if (episodes.length === 0) return episodes;
 
     const schedule = (await this.loadSchedule()).data;
-    if (!schedule) return episodes;
-
-    const nodes = [...(schedule[String(anilistId)] ?? [])].sort((a, b) => a.episode - b.episode);
-    if (nodes.length === 0) return episodes;
+    const nodes = [...(schedule?.[anilistId] ?? [])].sort((a, b) => a.episode - b.episode);
 
     const nowSec = Math.floor(Date.now() / 1000);
     const total = typeof anime.episodes === 'number' && anime.episodes > 0 ? anime.episodes : Infinity;
 
     const next = nodes.find(node => node.airingAt > nowSec);
-    const airedCount = Math.min(next ? next.episode - 1 : nodes[nodes.length - 1].episode, total);
+    const scheduledCount = next ? Math.min(next.episode - 1, total) : null;
+    if (scheduledCount !== null && episodes.length >= scheduledCount) return episodes.slice(0, scheduledCount);
 
-    if (episodes.length >= airedCount) return episodes.slice(0, airedCount);
+    // A large gap usually means incomplete history or different season numbering.
+    const maxGap = 3;
+    if (scheduledCount !== null && scheduledCount - episodes.length > maxGap) return episodes;
+    const recent = nodes.some(node => node.episode === episodes.length + 1 && node.airingAt <= nowSec)
+      ? []
+      : await this.recentAirings(anilistId, nowSec);
+    const airedCount = scheduledCount ?? Math.min(total, Math.max(recent[0]?.episode ?? 0, nodes.at(-1)?.episode ?? 0));
+    if (airedCount <= episodes.length || airedCount - episodes.length > maxGap) return episodes;
 
     // Pad aired episodes Cinemeta doesn't have yet
     const last = episodes[episodes.length - 1];
     const lastNumber = last.episodeNumber ?? episodes.length;
 
-    const first = nodes[0];
-    const interval = nodes.length > 1 && nodes[1].airingAt > first.airingAt ? nodes[1].airingAt - first.airingAt : 604_800;
-    const airingByEpisode = new Map(nodes.map(node => [node.episode, node.airingAt]));
+    const airingByEpisode = new Map([...nodes, ...recent].map(node => [node.episode, node.airingAt]));
 
     const padded: ICinemetaEpisode[] = [];
 
     for (let ep = lastNumber + 1; ep <= airedCount; ep++) {
-      const airingAt = airingByEpisode.get(ep) ?? first.airingAt - (first.episode - ep) * interval;
+      const airingAt = airingByEpisode.get(ep);
+      if (!airingAt || airingAt > nowSec) break;
       const seasonEpisodeNumber = last.seasonEpisodeNumber != null ? last.seasonEpisodeNumber + (ep - lastNumber) : null;
 
       padded.push({
@@ -558,7 +582,8 @@ class Cinemeta extends BaseClass {
         }
       }
 
-      scored.push({ candidate, score: maxScore });
+      // A nearby air date alone should never qualify an unrelated title.
+      if (maxScore >= 0.75) scored.push({ candidate, score: maxScore });
     }
 
     return scored
@@ -626,6 +651,40 @@ class Cinemeta extends BaseClass {
     }
   }
 
+  // Direct AniList results can have Kitsu or MAL episode IDs without any IMDb mapping.
+  private async directEpisodes(anilistId: number, meta: AIOMetaAnimeMap): Promise<ICinemetaEpisode[]> {
+    const now = Date.now();
+    const recent = meta.videos.some(video => !video.released)
+      ? await this.recentAirings(anilistId, Math.floor(now / 1000))
+      : [];
+    const episodes: ICinemetaEpisode[] = [];
+    for (const video of meta.videos) {
+      if (!video.id || !Number.isInteger(video.episode) || video.episode < 1) continue;
+      if (video.released) {
+        const released = Date.parse(video.released);
+        if (!Number.isFinite(released) || released > now) continue;
+      } else if (video.episode > (recent[0]?.episode ?? 0)) continue;
+
+      const airing = recent.find(node => node.episode === video.episode);
+      const imdb = video.id.match(/^(tt\d+):(\d+):(\d+)$/);
+      episodes.push({
+        id: imdb?.[1] ?? `anilist:${anilistId}`,
+        providerId: video.id,
+        imdbId: imdb ? video.id : null,
+        kitsuId: meta.kitsuId ? Number(meta.kitsuId) : null,
+        episodeNumber: video.episode,
+        seasonNumber: imdb ? Number(imdb[2]) : video.season,
+        seasonEpisodeNumber: imdb ? Number(imdb[3]) : video.episode,
+        airDate: video.released ?? (airing ? new Date(airing.airingAt * 1000).toISOString() : ''),
+        title: video.title,
+        thumbnail: video.thumbnail,
+        summary: video.overview,
+        type: 'series',
+      });
+    }
+    return episodes;
+  }
+
   async fetchAnimeEpisode(anilistId: number): Promise<IResponse<ICinemetaEpisode[] | []>> {
     try {
       const animeData = (await this.resolver.resolveAnimeInfo(anilistId)).data;
@@ -652,13 +711,22 @@ class Cinemeta extends BaseClass {
       }
 
       const blacklist = new Set<string>();
+      const seriesOnly =
+        animeStatus !== 'finished' && ['TV', 'TV_SHORT', 'ONA'].includes(animeData.format?.toUpperCase() ?? '');
+      const searchOrder: readonly MediaType[] = seriesOnly ? ['series'] : Cinemeta.SEARCH_ORDER;
 
-      const tryEpisodes = async (imdbId: string, type: string, stored?: IStoredRange): Promise<ICinemetaEpisode[]> => {
+      const tryEpisodes = async (
+        imdbId: string,
+        type: string,
+        stored?: IStoredRange,
+        mapped = true,
+      ): Promise<ICinemetaEpisode[]> => {
+        if (seriesOnly && type === 'movie') return [];
         const key = Cinemeta.blacklistKey(type, imdbId);
-        if (blacklist.has(key)) return [];
+        if (blacklist.has(key) && !stored?.start) return [];
 
         const raw = (await this.aioMetadata.fetchEpisodes(imdbId, type)).data ?? [];
-        const range = raw.length > 0 ? this.resolveEpisodeRange(animeData, raw, type, stored) : [];
+        const range = raw.length > 0 ? this.resolveEpisodeRange(animeData, raw, type, stored, mapped) : [];
 
         if (range.length === 0) blacklist.add(key);
 
@@ -669,49 +737,45 @@ class Cinemeta extends BaseClass {
 
       const existing = await getByAnilistId(anilistId);
 
-      if (existing?.imdb_id && existing.media_type) {
+      const resolvedKitsuId = (await this.resolver.resolveAnilistKitsuMapping(anilistId, !existing?.imdb_id)).data;
+      const kitsu = resolvedKitsuId ? (await this.resolver.fetchStremioImdbMappings(resolvedKitsuId)).data : null;
+      const start =
+        kitsu && kitsu.seasonStart != null && kitsu.episodeStart != null
+          ? `${kitsu.imdbId}:${kitsu.seasonStart}:${kitsu.episodeStart}`
+          : null;
+
+      // Try a correction first. Keep the stored mapping as a fallback if it fails.
+      const needsCorrection =
+        !existing?.media_type || kitsu?.imdbId !== existing.imdb_id || (start && start !== existing.imdb_start);
+      if (kitsu?.imdbId && needsCorrection) {
+        for (const type of searchOrder) {
+          if (start && type === 'movie' && existing?.imdb_id) continue;
+          const episodes = await tryEpisodes(kitsu.imdbId, type, start ? { start, end: null } : undefined);
+          if (!episodes.length || (existing?.imdb_id && start && episodes[0].imdbId !== start)) continue;
+
+          source = { imdbId: kitsu.imdbId, type, kitsuId: resolvedKitsuId, episodes };
+          break;
+        }
+      }
+
+      if (!source && existing?.imdb_id && existing.media_type) {
         const episodes = await tryEpisodes(
           existing.imdb_id,
           existing.media_type,
           existing.media_type === 'movie' ? undefined : { start: existing.imdb_start, end: existing.imdb_end },
         );
 
-        if (episodes.length > 0) {
-          source = {
-            imdbId: existing.imdb_id,
-            type: existing.media_type,
-            kitsuId: null,
-            episodes,
-          };
-        }
-      }
-
-      // 2. Kitsu -> Stremio imdb mapping. The mapping carries no type, so try both.
-      if (!source) {
-        const kitsuIdResult = await this.resolver.resolveAnilistKitsuMapping(anilistId);
-        if (!kitsuIdResult.error && kitsuIdResult.data) {
-          const kitsuId = kitsuIdResult.data;
-          const stremioMapping = await this.resolver.fetchStremioImdbMappings(kitsuId, 'kitsuId');
-
-          if (!stremioMapping.error && stremioMapping.data?.imdbId) {
-            const imdbId = stremioMapping.data.imdbId;
-
-            for (const type of Cinemeta.SEARCH_ORDER) {
-              const episodes = await tryEpisodes(imdbId, type);
-
-              if (episodes.length > 0) {
-                source = { imdbId, type, kitsuId, episodes };
-                break;
-              }
-            }
-          }
+        if (episodes.length) {
+          source = { imdbId: existing.imdb_id, type: existing.media_type, kitsuId: resolvedKitsuId, episodes };
         }
       }
 
       // 3. AIOMetadata provider-id mapping
+      let direct: AIOMetaAnimeMap | null = null;
       if (!source) {
         const mapping = await this.aioMetadata.fetchMappingsByProviderId(`anilist:${anilistId}`);
         const mapped = mapping.error ? null : mapping.data;
+        if (seriesOnly && mapped?.videos.length) direct = mapped;
 
         if (mapped?.imdbId && mapped.type) {
           const episodes = await tryEpisodes(mapped.imdbId, mapped.type);
@@ -735,11 +799,11 @@ class Cinemeta extends BaseClass {
         ];
 
         found: for (const find of finders) {
-          for (const type of Cinemeta.SEARCH_ORDER) {
+          for (const type of searchOrder) {
             for (const candidate of (await find(type)).data ?? []) {
               if (!candidate.imdbId) continue;
 
-              const episodes = await tryEpisodes(candidate.imdbId, type);
+              const episodes = await tryEpisodes(candidate.imdbId, type, undefined, false);
 
               if (episodes.length > 0) {
                 source = { imdbId: candidate.imdbId, type, kitsuId: null, episodes };
@@ -750,12 +814,19 @@ class Cinemeta extends BaseClass {
         }
       }
 
+      if (!source && direct) {
+        const episodes = await this.directEpisodes(anilistId, direct);
+        if (episodes.length) return { data: episodes, status: 200 };
+      }
       if (!source) {
         return { data: [], error: 'No valid episode range found for this media', status: 404 };
       }
 
-      const finalizedResponse = await this.finalizeEpisodes(anilistId, animeData, source.episodes);
-      const finalizedEpisodes = finalizedResponse.data ?? [];
+      // AniList may count chapters of a single movie as separate episodes.
+      const isMovie = source.type === 'movie';
+      const finalizedEpisodes = isMovie
+        ? source.episodes
+        : (await this.finalizeEpisodes(anilistId, animeData, source.episodes)).data ?? [];
 
       if (finalizedEpisodes.length === 0) {
         return { data: [], error: 'No episodes found for this media', status: 404 };
@@ -781,7 +852,6 @@ class Cinemeta extends BaseClass {
         kitsuId,
       }));
 
-      const isMovie = source.type === 'movie';
       const mappingChanged = !existing || existing.imdb_id !== source.imdbId || existing.media_type !== source.type;
 
       let nextStart: string | null = null;

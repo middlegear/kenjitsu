@@ -67,7 +67,7 @@ export class AnimeInfoResolver extends BaseClass {
     return promise;
   }
 
-  async resolveAnilistKitsuMapping(anilistId: number): Promise<IResponse<number | null>> {
+  async resolveAnilistKitsuMapping(anilistId: number, allowTitleSearch = true): Promise<IResponse<number | null>> {
     try {
       // 1. Try standard Kitsu fetchMapping
       const kitsuMapping = await this.kitsu.fetchMapping(anilistId);
@@ -83,6 +83,9 @@ export class AnimeInfoResolver extends BaseClass {
       if (!fribbsMapping.error && fribbsMapping.data?.kitsuId) {
         return { data: fribbsMapping.data.kitsuId, status: 200 };
       }
+
+      // A fuzzy title match is too weak to replace an existing IMDb mapping.
+      if (!allowTitleSearch) return { data: null, status: 404 };
 
       // 3. Fallback to searching Kitsu by title using fuzzball ratio matching
       const searchResult = await this.searchKitsuByAnilistId(anilistId);
@@ -106,7 +109,7 @@ export class AnimeInfoResolver extends BaseClass {
   /**
    * Fetches Stremio's Kitsu IMDb mapping data list and finds the matching entry.
    * Can accept either a `kitsuId` directly or an `anilistId` (which it will automatically resolve to a Kitsu ID first).
-   * Returns normalized camelCase fields (`kitsuId`, `imdbId`, `title`, `fromSeason`, `fromEpisode`).
+   * Returns the IMDb ID and, for series, the season and episode where Kitsu episode 1 starts.
    */
   async fetchStremioImdbMappings(
     id: number,
@@ -150,7 +153,6 @@ export class AnimeInfoResolver extends BaseClass {
         ...(match.fromSeason !== undefined && { seasonStart: match.fromSeason }),
         ...(match.fromEpisode !== undefined && { episodeStart: match.fromEpisode }),
       };
-      console.log(normalized);
 
       return { data: normalized, status: 200 };
     } catch (error) {

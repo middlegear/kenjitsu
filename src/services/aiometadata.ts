@@ -6,6 +6,15 @@ import type { IResponse } from '../types/base.js';
 import type { ICinemetaEpisode, ICineMetaSearch } from '../types/cinemeta.js';
 
 interface AIOMetaAnimeMap {
+  videos: Array<{
+    id: string;
+    episode: number;
+    season: number;
+    released: string | null;
+    title: string;
+    thumbnail: string;
+    overview: string;
+  }>;
   imdbId: string | null;
   tmdbId: string | null;
   kitsuId: string | null;
@@ -43,7 +52,7 @@ class AIOMetadata extends BaseClass {
       return { data: null, error: 'Missing required params: providerId', status: 400 };
     }
 
-    const cacheKey = `AIOMetadata-fetchMappings-${providerId}`;
+    const cacheKey = `AIOMetadata-anime-videos-${providerId}`;
     const cached = await redisGetCache<IResponse<AIOMetaAnimeMap | null>>(cacheKey);
 
     if (cached) return cached;
@@ -65,6 +74,7 @@ class AIOMetadata extends BaseClass {
 
       const result: IResponse<AIOMetaAnimeMap> = {
         data: {
+          videos: meta.id === providerId && meta.type === 'series' ? meta.videos ?? [] : [],
           imdbId: [meta.imdb_id, meta._imdbId, meta.imdbId].find(isImdbId) ?? null,
           tmdbId: meta._tmdbId,
           tvdbId: meta._tvdbId,
@@ -75,7 +85,7 @@ class AIOMetadata extends BaseClass {
         },
       };
 
-      await redisSetCache(cacheKey, result, 168);
+      await redisSetCache(cacheKey, result, 1);
 
       return result;
     } catch (error) {
@@ -236,4 +246,4 @@ class AIOMetadata extends BaseClass {
 }
 
 export { AIOMetadata };
-export type { MediaType };
+export type { AIOMetaAnimeMap, MediaType };
