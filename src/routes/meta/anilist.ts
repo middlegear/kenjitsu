@@ -170,29 +170,35 @@ export default async function AnilistRoutes(fastify: FastifyInstance) {
       }
     },
   );
-  fastify.get('/anime/:id/episodes', async (request: FastifyRequest<{ Params: FastifyParams }>, reply: FastifyReply) => {
-    const id = request.params.id;
-    if (!id) return reply.status(400).send({ error: "Missing 'id' parameter" });
+  fastify.get(
+    '/anime/:id/episodes',
+    { handlerTimeout: 30_000 },
+    async (request: FastifyRequest<{ Params: FastifyParams }>, reply: FastifyReply) => {
+      const id = request.params.id;
+      if (!id) return reply.status(400).send({ error: "Missing 'id' parameter" });
 
-    try {
-      const result = await new Cinemeta(resolver).fetchAnimeEpisode(Number(id));
-      if (!result || typeof result !== 'object') {
-        return reply.status(502).send({ error: 'Invalid response' });
-      }
-      if (result.error) {
-        return reply.status(result.status as number).send({ error: result.error });
-      }
+      try {
+        const result = await new Cinemeta(resolver).fetchAnimeEpisode(Number(id));
+        if (reply.sent) return;
+        if (!result || typeof result !== 'object') {
+          return reply.status(502).send({ error: 'Invalid response' });
+        }
+        if (result.error) {
+          return reply.status(result.status as number).send({ error: result.error });
+        }
 
-      return (
-        reply
-          // .header('Cache-Control', `public, s-maxage=${1 * 60 * 60}, stale-while-revalidate=300`) would disable caching this for  now
-          .status(200)
-          .send(result)
-      );
-    } catch (error) {
-      return reply.status(500).send({ error: 'Internal server error' });
-    }
-  });
+        return (
+          reply
+            // .header('Cache-Control', `public, s-maxage=${1 * 60 * 60}, stale-while-revalidate=300`) would disable caching this for  now
+            .status(200)
+            .send(result)
+        );
+      } catch (error) {
+        if (reply.sent) return;
+        return reply.status(500).send({ error: 'Internal server error' });
+      }
+    },
+  );
 
   fastify.get('/anime/:id/franchise', async (request: FastifyRequest<{ Params: FastifyParams }>, reply: FastifyReply) => {
     const id = request.params.id;

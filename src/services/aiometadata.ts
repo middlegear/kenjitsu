@@ -3,7 +3,7 @@ import type { ClientOptions } from '../config/client.js';
 import { redisGetCache, redisSetCache } from '../config/redis.js';
 import { BaseClass } from '../providers/models/base.js';
 import type { IResponse } from '../types/base.js';
-import type { ICinemetaEpisode, ICineMetaSearch } from '../types/cinemeta.js';
+import type { ICinemetaEpisode } from '../types/cinemeta.js';
 
 interface AIOMetaAnimeMap {
   videos: Array<{
@@ -32,12 +32,6 @@ const isImdbId = (value: unknown): value is string => typeof value === 'string' 
 
 class AIOMetadata extends BaseClass {
   private readonly baseUrl: string = `https://aiometadata.elfhosted.com/stremio/${AIOHashId}`;
-
-  /** Catalogs searched per media type, in order. Anime catalogs are folded into their type. */
-  private static readonly SEARCH_PATHS: Record<MediaType, readonly string[]> = {
-    series: ['series/search.series', 'anime.series/search.anime_series'],
-    movie: ['movie/search.movie', 'anime.movie/search.anime_movie'],
-  };
 
   constructor(options: ClientOptions = { browser: 'okhttp5' }) {
     super(options);
@@ -90,78 +84,6 @@ class AIOMetadata extends BaseClass {
       return result;
     } catch (error) {
       return { data: null, error: error instanceof Error ? error.message : String(error), status: 500 };
-    }
-  }
-
-  /**
-   * Searches one media type's catalogs (series or movie, each including its
-   * anime variant) sequentially and returns a deduplicated list. Every result
-   * is tagged with the requested `type`.
-   */
-  async search(query: string, type: MediaType): Promise<IResponse<ICineMetaSearch[] | []>> {
-    if (!query?.trim()) {
-      return { data: [], error: 'Missing required params: query string', status: 400 };
-    }
-
-    const cacheKey = `aiometadata-search-${type}-${query.toLowerCase().trim()}`;
-    const cached = await redisGetCache<IResponse<ICineMetaSearch[] | []>>(cacheKey);
-    if (cached) return cached;
-
-    const data: ICineMetaSearch[] = [];
-    const seen = new Set<string>();
-
-    try {
-      for (const path of AIOMetadata.SEARCH_PATHS[type]) {
-        const url = `${this.baseUrl}/catalog/${path}/search=${encodeURIComponent(query)}.json`;
-
-        try {
-          const response = await this.client.fetch(url, { method: 'GET' });
-
-          if (!response.ok) {
-            console.error(` ${response.status} ${response.statusText} -> ${url}`);
-            continue;
-          }
-
-          const metas: any[] = ((await response.json()) as any).metas ?? [];
-
-          for (const item of metas) {
-            if (typeof item?.id !== 'string') continue;
-
-            const imdbId = [item.imdb_id, item._imdbId, item.id].find(isImdbId) ?? null;
-            const providerId = imdbId ? null : item.id;
-            const key = imdbId ?? providerId;
-
-            if (!key || seen.has(key)) continue;
-            seen.add(key);
-
-            const [start, ...rest] = String(item.releaseInfo ?? '').split('-');
-
-            data.push({
-              id: key,
-              name: item.name,
-              imdbId,
-              providerId,
-              posterImage: item.poster ?? null,
-              coverImage: item.background ?? null,
-              type,
-              startYear: start || item.year || null,
-              endYear: rest.pop() || null,
-            });
-          }
-        } catch (error) {
-          console.error(`search failed -> ${url}`, error);
-        }
-      }
-
-      const result = { data };
-
-      if (data.length > 0) {
-        await redisSetCache(cacheKey, result, 72);
-      }
-
-      return result;
-    } catch (error) {
-      return { data: [], error: error instanceof Error ? error.message : String(error), status: 500 };
     }
   }
 

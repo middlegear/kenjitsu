@@ -6,6 +6,7 @@ import type { IResponse } from '../types/base.js';
 import type { ICinemetaEpisode, ICineMetaSearch } from '../types/cinemeta.js';
 import type { IMetaAnime, IRelatedAnimeData } from '../types/meta/meta-anime.js';
 import { AIOMetadata, type AIOMetaAnimeMap, type MediaType } from './aiometadata.js';
+import { searchImdb } from './imdb-lookup.js';
 import type { AnimeInfoResolver } from './anime-resolver.js';
 import { getByAnilistId, upsertMapping } from '../db/queries.js';
 
@@ -476,8 +477,7 @@ class Cinemeta extends BaseClass {
   /**
    * Titles to search with, in order: the preferred title (english, then
    * romaji, then native), then romaji. Synonyms are never searched; they are
-   * only used for scoring. Deduped, and capped because each query costs two
-   * requests per media type on a cache miss.
+   * only used for scoring. Each uncached query costs one worker request per media type.
    */
   private extractSearchQueries(media: IMetaAnime | IRelatedAnimeData, maxQueries = 5): string[] {
     const candidates = [this.extractTitle(media), media.title.romaji];
@@ -593,7 +593,7 @@ class Cinemeta extends BaseClass {
   }
 
   /**
-   * Searches AIOMetadata for one media type with every query variant and
+   * Searches IMDb for one media type with every query variant and
    * returns the top-ranked, non-blacklisted candidates.
    */
   private async search(
@@ -606,14 +606,10 @@ class Cinemeta extends BaseClass {
       const seenIds = new Set<string>();
 
       for (const title of this.extractSearchQueries(animeData)) {
-        const response = await this.aioMetadata.search(title, type);
-
-        if (response && Array.isArray(response.data)) {
-          for (const item of response.data) {
-            if (item && item.id && !seenIds.has(item.id)) {
-              seenIds.add(item.id);
-              allResults.push(item);
-            }
+        for (const item of await searchImdb(title, type)) {
+          if (item.id && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            allResults.push(item);
           }
         }
       }
